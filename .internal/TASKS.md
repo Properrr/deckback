@@ -484,8 +484,10 @@ Leanback's Settings screen. Every Tier 1/2 item that starts must trace back to a
       2026-11-04, PS4 UA, page focus, brightness 8%). Whole-tree CPU 22%, against 21-23% before it.
 - [ ] Sign-in from scratch under the PS4 UA. On a fresh profile the sign-in screen issues a code; no
       sign-in has been completed.
-- [ ] Cobalt on the `/tv` document and PS4 elsewhere: both UI and streams worked in a prototype, and it
-      would remove the overlay repair. Candidate for 0.0.13, with what it still owes in `durable/guest-drm.md`.
+- [ ] Cobalt on the `/tv` document and PS4 elsewhere: both UI and streams worked in a prototype, but a
+      failure would hit playback with no fast way back. Not planned; `durable/guest-drm.md` says when to reopen it.
+- [ ] Config is not remotely overridable yet: the launcher fetches none, whatever the design says. A
+      fetch would give any Leanback breakage a fix without a release.
 - [ ] `tile_preview.js` hard-codes a WEB `clientVersion`. If animated clips stop appearing, check that
       first; YouTube tolerates old versions for a long time, but not for ever.
 

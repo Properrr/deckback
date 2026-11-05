@@ -110,7 +110,7 @@ then covers the video). Rules can be comma groups (345 of 6,836 here, 3 of the 1
 rule hiding the layer is edited one selector at a time. A repair costs about 10 ms, and `<head>` did not
 change in 18 s of browsing, so re-running it on every mutation needs no cache.
 
-## Candidate, not shipped: Cobalt on the document, PS4 on everything else
+## Measured, not shipped: Cobalt on the document, PS4 on everything else
 
 The two decisions read `User-Agent` on different requests: the UI build from `GET /tv`, the DRM choice
 from `/player`. So a single request can carry each identity. A throwaway CDP prototype paused the
@@ -130,6 +130,14 @@ a repaired low-tier one. Why it did not ship in 0.0.12:
   document would stall that call. It needs a read path that answers `Fetch.requestPaused`, on boot.
 - Failure is worse. If the repair breaks the boxes come back; if YouTube ever compares the document's
   identity with the player's, playback could break, and that cannot be tested in advance.
+- There is no fast way back. The launcher fetches no config, so a switch in `app.json` ships in the
+  bundle: turning this off takes a release, and each user installing it.
+- The assignment moves over time (see above), so one good run proves little. A failure here would be
+  the bug this finding is about, intermittent, for signed-out users.
+
+So the repair stays. Reopen this if Leanback changes keep breaking the repair, or a low-tier problem
+appears that CSS cannot fix. Repeating the split on fresh profiles over several days would give
+evidence first, at no risk to users.
 
 Traps when repeating this: a `#/watch` deep link sends a guest session back to the account selector,
 so the guest must be picked again or no video loads and "no `drm=`" means nothing. The two videos above
