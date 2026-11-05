@@ -13,7 +13,7 @@ import pytest
 from lib import probes
 from lib import uinput as u
 
-SETTLE_S = 0.6
+SETTLE_S = 0.25
 
 
 def _focus(cdp):
@@ -76,14 +76,18 @@ def test_uinput_button_a_activates(deck, leanback):
     """A uinput A press activates the focused tile (the route changes)."""
     if leanback.evaluate(probes.ACCOUNT_PICKER_EXPR):
         pytest.skip("Leanback is on the account picker (environment): pick a profile on the Deck first")
-    before = leanback.evaluate("location.href")
+    if not probes.leave_player(leanback):
+        pytest.skip("no tile to select on this page (environment): open a browse grid")
+    # The page type as well as the URL: a Short opens with the hash of Home.
+    page = "location.href+' '+document.body.className.split(' ')[0]"
+    before = leanback.evaluate(page)
     pad = u.gamepad_spec()
     rc, _, err = deck.python(u.remote_program(pad, u.press(u.BTN_SOUTH), settle=2.5), check=False)
     if rc == 3:
         pytest.skip(f"/dev/uinput unusable: {err.strip()}")
     assert rc == 0, err
 
-    changed = leanback.wait_for(f"location.href !== {before!r}", timeout=10)
+    changed = leanback.wait_for(f"{page} !== {before!r}", timeout=10)
     assert changed, (
         f"A (BTN_SOUTH) did not change the route from {before!r}. Either the launcher did not "
         "dispatch Enter, or nothing was focused to activate."

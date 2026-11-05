@@ -423,7 +423,7 @@ class CDP:
         except Exception:
             return None
 
-    def wait_for(self, expr, timeout=45, interval=1.0):
+    def wait_for(self, expr, timeout=45, interval=0.1):
         """Poll a JS predicate until truthy. Returns True/False; never raises on a CDP error."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:

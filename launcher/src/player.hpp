@@ -48,6 +48,7 @@ struct PlayState {
   bool playing = false;      // a <video> is actively presenting frames -> hold the idle inhibitor
   bool player_open = false;  // the watch view is up (route + a <video> element)
   bool text_input_focused = false;  // a text field has focus -> the OSK layer
+  bool preview = false;  // the video playing is a tile preview, which must not hold the Deck awake
 };
 
 // Decode the bitmask kPlayStateExpr returns. A negative/NaN value (engine unreachable, no result)

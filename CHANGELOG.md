@@ -8,6 +8,28 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.0.12] - 2026-11-04
+
+### Added
+- **Trackpads are off by default,** so a light touch no longer moves the selection. Turn them back on
+  in Settings ▸ Controls ▸ Trackpads, and each edge of either trackpad moves the selection like the
+  D-pad. This uses Deckback's controller layout, which the one-line installer now sets up, along with
+  the rear grips (L4 = X, R4 = Y, L5 = A, R5 = B). If you already installed Deckback, close Steam and
+  run the installer again to get it.
+- **Video previews:** a selected video now previews itself after a moment. Choose Animated (the
+  default), Live or Off in Settings ▸ Browsing ▸ Video previews. Live plays the video with sound and
+  uses the most battery.
+
+### Fixed
+- The player no longer puts black boxes behind text over a video. The video dims behind the overlay
+  instead, on the pause screen and under related videos.
+- Real keyboard input now reaches Deckback. Keys from Steam's controller bindings and from a connected
+  keyboard used to be ignored.
+- Videos now play without signing in. Almost all of them used to stop with "This video format is not
+  supported".
+- The one-line installer now sets Deckback's icon in your Steam library. If you already installed
+  Deckback, close Steam and run the installer again to get it.
+
 ## [0.0.11] - 2026-10-21
 
 ### Changed
@@ -267,7 +289,8 @@ minor versions may include breaking changes.
 - Hardware VP9 decode via VA-API (clean on M138 / cobalt-27).
 - zypak-sandboxed Flatpak with a `.desktop` entry, icon, and AppStream metainfo.
 
-[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.11...HEAD
+[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.12...HEAD
+[0.0.12]: https://github.com/properrr/deckback/releases/tag/v0.0.12
 [0.0.11]: https://github.com/properrr/deckback/releases/tag/v0.0.11
 [0.0.10]: https://github.com/properrr/deckback/releases/tag/v0.0.10
 [0.0.9]: https://github.com/properrr/deckback/releases/tag/v0.0.9

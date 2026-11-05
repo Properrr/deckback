@@ -38,11 +38,13 @@ constexpr Field<std::string> kStringFields[] = {
     {"caption_language", &Config::caption_language},
     {"caption_control", &Config::caption_control},
     {"caption_type", &Config::caption_type},
+    {"preview_mode", &Config::preview_mode},
 };
 
 constexpr Field<bool> kBoolFields[] = {
     {"watchdog.restart_on_crash", &Config::watchdog_restart_on_crash},
     {"disable_touch", &Config::disable_touch},
+    {"disable_trackpads", &Config::disable_trackpads},
     {"touch_gestures", &Config::touch_gestures},
     {"touch_hide_cursor", &Config::touch_hide_cursor},
     {"first_run_overlay", &Config::first_run_overlay},

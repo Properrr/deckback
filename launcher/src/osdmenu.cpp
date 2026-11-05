@@ -4,7 +4,9 @@
 #include <format>
 #include <optional>
 
+#include "browse_settings.hpp"
 #include "caption_settings.hpp"
+#include "control_settings.hpp"
 #include "log.hpp"
 
 namespace deckback {
@@ -82,6 +84,14 @@ bool OsdMenuController::inject_open(DevToolsClient& client) {
     pm.set_raw("cc", cfg_.captions->osd_model_json());
   else
     pm.set_raw("cc", std::string_view("null"));
+  if (cfg_.controls)
+    pm.set_raw("ctl", cfg_.controls->osd_model_json());
+  else
+    pm.set_raw("ctl", std::string_view("null"));
+  if (cfg_.browse)
+    pm.set_raw("brw", cfg_.browse->osd_model_json());
+  else
+    pm.set_raw("brw", std::string_view("null"));
   pm.set("upd_has", has_update)
       .set("upd_status", status)
       .set("upd_notes", notes)
@@ -149,7 +159,12 @@ std::string OsdMenuController::exec(std::string_view cmd) {
         cfg_.on_update_quit();
       break;
     case OsdVerdict::Kind::Apply:
-      if (cfg_.captions) cfg_.captions->apply_action(pv.action);
+      if (cfg_.controls && cfg_.controls->apply_action(pv.action))
+        trackpads_dirty_ = true;
+      else if (cfg_.browse && cfg_.browse->apply_action(pv.action))
+        previews_dirty_ = true;
+      else if (cfg_.captions)
+        cfg_.captions->apply_action(pv.action);
       break;
     case OsdVerdict::Kind::Hold:
       // The input layer owns the hold deadline (it sees the release edge); nothing to do here.
@@ -163,7 +178,11 @@ std::string OsdMenuController::exec(std::string_view cmd) {
 
 void OsdMenuController::tick(bool on_watch) {
   const bool just_reloaded = reloaded_.exchange(false, std::memory_order_acquire);
-  if (just_reloaded) button_.set_painted(false);
+  if (just_reloaded) {
+    button_.set_painted(false);
+    trackpads_dirty_ = true;
+    previews_dirty_ = true;
+  }
 
   if (open_.load(std::memory_order_acquire) &&
       model_dirty_.exchange(false, std::memory_order_acq_rel)) {
@@ -180,6 +199,16 @@ void OsdMenuController::tick(bool on_watch) {
   }
 
   if (cfg_.app_ready && !cfg_.app_ready->load(std::memory_order_acquire)) return;
+  if (trackpads_dirty_ && cfg_.controls && trackpad_retry_.due()) {
+    trackpads_dirty_ = !ScriptLibrary::instance().invoke(
+        client_, "trackpads", ScriptParams().set("off", cfg_.controls->trackpads_off()));
+  }
+  if (previews_dirty_ && cfg_.browse && !open_.load(std::memory_order_acquire) &&
+      preview_retry_.due()) {
+    previews_dirty_ = !ScriptLibrary::instance().invoke(
+        client_, "previews",
+        ScriptParams().set("mode", std::string_view(cfg_.browse->preview_mode())));
+  }
   const bool want = !on_watch;
   // lost() catches a same-URL reload, which wipes the button without any Navigator signal.
   if (want) button_.lost();

@@ -148,6 +148,15 @@ class Ssh:
             raise SshError(argv, p.returncode, out, err)
         return p.returncode, out, err
 
+    def spawn(self, command):
+        """Start a command on the Deck and return its Popen, with all three streams piped."""
+        return subprocess.Popen(
+            self._base() + [command],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
     def python(self, source, check=True, timeout=None):
         """Pipe a Python program to the Deck's interpreter over stdin; nothing is left on the Deck."""
         return self.run(

@@ -14,10 +14,12 @@
 
 #include "about.hpp"
 #include "audio.hpp"
+#include "browse_settings.hpp"
 #include "caption_settings.hpp"
 #include "cdm_fetcher.hpp"
 #include "config.hpp"
 #include "config_store.hpp"
+#include "control_settings.hpp"
 #include "fileio.hpp"
 #include "gestures.hpp"
 #include "http.hpp"
@@ -291,6 +293,8 @@ int main(int argc, char** argv) {
   CaptionSettings captions(&user_store, cfg->caption_control, cc_languages, cfg->caption_type,
                            cfg->caption_remember, cfg->captions_toast, cfg->caption_on,
                            system_language());
+  ControlSettings controls(&user_store, cfg->disable_trackpads);
+  BrowseSettings browse(&user_store, cfg->preview_mode);
 
   const std::string log_dir = resolve_log_dir(cfg->log_dir, runtime_dir);
   log_init(log_dir + "/deckback.log", cfg->log_max_bytes, cfg->log_max_files, cfg->log_to_stderr);
@@ -428,6 +432,8 @@ int main(int argc, char** argv) {
         .overlay = OverlayContext{cfg->keymap, cfg->right_stick_scroll, gestures_on},
         .about = parse_metainfo(load_metainfo().value_or("")),
         .captions = &captions,
+        .controls = &controls,
+        .browse = &browse,
         .on_update_confirm =
             [&update_prompt] {
               if (update_prompt) update_prompt->confirm_update();
@@ -529,6 +535,9 @@ int main(int argc, char** argv) {
                          cfg->error_hint,         cfg->disable_touch};
     nav_policy.touch_gestures = gestures_on;
     nav_policy.hide_cursor = gestures_on && cfg->touch_hide_cursor;
+    nav_policy.trackpad_guard = true;
+    nav_policy.tile_previews = true;
+    nav_policy.overlay_style = true;
     navigator.emplace("127.0.0.1", cfg->remote_debugging_port, cfg->user_agent, url,
                       cfg->devtools_poll_ms, nav_policy);
     navigator->set_on_app_loaded([&app_ready, &onboarding, &osd] {

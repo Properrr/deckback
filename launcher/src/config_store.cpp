@@ -26,6 +26,8 @@ const OverlayKey kOverlayable[] = {
     {"caption_control", &Config::caption_control},
     {"caption_on", &Config::caption_on},
     {"disable_touch", &Config::disable_touch},
+    {"disable_trackpads", &Config::disable_trackpads},
+    {"preview_mode", &Config::preview_mode},
     {"touch_gestures", &Config::touch_gestures},
     {"touch_hide_cursor", &Config::touch_hide_cursor},
 };

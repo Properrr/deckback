@@ -60,6 +60,7 @@ if pgrep -x steam >/dev/null 2>&1; then
   echo "note: Steam is running — close it and re-run to remove the 'Deckback' library shortcut + art."
 elif [ -f "$here/steam_shortcuts.py" ]; then
   python3 "$here/steam_shortcuts.py" remove --appname Deckback || true
+  python3 "$here/steam_shortcuts.py" layout --remove || true
 fi
 
 flatpak override --user --reset "$APP" 2>/dev/null || true

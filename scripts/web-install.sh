@@ -64,6 +64,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 say "Fetching the Steam library helper + tile artwork ..."
 curl -fsSL "$BASE/steam_shortcuts.py" -o "$tmp/steam_shortcuts.py"
+curl -fsSL "$BASE/steam_input.vdf" -o "$tmp/steam_input.vdf"
 mkdir -p "$tmp/steam"
 for png in capsule header hero logo icon; do
   curl -fsSL "$BASE/steam/${png}.png" -o "$tmp/steam/${png}.png"
@@ -88,6 +89,8 @@ fi
 say "Adding 'Deckback' to your Steam library with full artwork ..."
 python3 "$tmp/steam_shortcuts.py" add
 python3 "$tmp/steam_shortcuts.py" art --assets "$tmp/steam"
+python3 "$tmp/steam_shortcuts.py" layout --template "$tmp/steam_input.vdf" ||
+  warn "Could not set Deckback's controller layout, so Settings > Controls cannot turn the trackpads off."
 
 say "Done. Start Steam / return to Game Mode — 'Deckback' is in your Library with artwork."
 cat >&2 <<'EOF'

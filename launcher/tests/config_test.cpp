@@ -192,6 +192,8 @@ void test_empty_object_is_all_defaults() {
   assert(c.has_value());
   assert(c->url == "https://www.youtube.com/tv");
   assert(c->disable_touch == true);
+  assert(c->disable_trackpads == true);
+  assert(c->preview_mode == "animated");
 }
 
 }  // namespace

@@ -23,10 +23,10 @@ DECODING_EXPR = (
 
 @pytest.mark.gate
 def test_tv_user_agent_survived(leanback):
-    """The page's `navigator.userAgent` is still the TV UA after Leanback's target teardown."""
+    """The page's `navigator.userAgent` is still the configured TV UA after Leanback's target teardown."""
     ua = leanback.evaluate(probes.UA_EXPR)
     assert ua, "navigator.userAgent is empty"
-    assert "Cobalt" in ua, (
+    assert ua == probes.configured_user_agent(), (
         f"the TV UA is not in effect (navigator.userAgent = {ua!r}). YouTube will serve the desktop "
         "site; every other test in this suite is measuring the wrong app."
     )

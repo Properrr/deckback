@@ -12,7 +12,47 @@ sources:
   - .internal/TEST-PLAN.md §0 (assert on Leanback, never on a value we chose), §5 (Media-domain decoder probe)
 ---
 
-# Focus / hover video preview — feasibility
+# Tile previews
+
+## ★ Measured on the OLED, 2026-11-04 (supersedes the feasibility study below)
+
+**Leanback has a live preview, and the server asks for it.** Tiles carry
+`onFocusCommand.startInlinePlaybackCommand` (`delayMs: 3000`, `muted: false`), and `ytlr-playback-preview`
+acts on it: after a 3 s dwell the one `<video>` plays inline in the tile at 854x480, with sound. The
+startup `/player` call is the first tile being prepared. It needs the page to have focus: before the
+launcher set focus (`input-ux.md`) a 12 s dwell started nothing, which is why this file used to say
+no preview exists. Treat that as very likely, not proven: no A/B with focus held off was run.
+
+**There is no animated preview to switch on.** The client has the hook, `data: selected &&
+onFocusThumbnail ? onFocusThumbnail : thumbnail`, but the TV client is never sent one: signed in,
+`onFocusThumbnail`, `movingThumbnail` and `an_webp` all count 0, with `webpSupport` true or false.
+
+**The asset exists on the web client.** A `WEB` `/youtubei/v1/search` for a video id returned its
+`an_webp` URL for 3 of 3 videos, plus about 15 others, from inside the page under the PS4 UA, in
+439 ms and 300 KB-1.7 MB. `/next` does not return the video's own. The URL is signed (`sqp`, `rs`),
+so it cannot be built client-side. The page's CSP only constrains scripts; the WebP loads at 320x180.
+Signed-out home has no tile feed at all (`feedNudgeRenderer` only).
+
+**How the modes work** (`config/scripts/tile_preview.js`, Settings > Browsing, `preview_mode`):
+- `live`: nothing is changed.
+- `animated` (default): the commands are renamed in API responses, and after an 800 ms dwell the clip
+  from a signed-out search goes on `ytlr-thumbnail-details`. The search is `credentials: 'omit'` so it
+  cannot reach the account's history. It stops after 15 s.
+- `off`: the commands are renamed.
+
+Renaming a command leaves `onFocusCommand` valid and is ignored: no page errors, and the tile renders
+as a plain `ytlr-tile-renderer`. `browse` arrives by XHR, which is what the filter wraps; `player` is
+fetch. Do not use `ENABLE_PREVIEWS_WITH_SOUND` for this: `Yqa` lists it among synced settings, so it
+may change the user's account, and it is not the local switch it looks like.
+
+**A preview must not hold the Deck awake.** `player_state.js` reports a video playing on a page of
+tiles in its own bit, and the idle inhibitor ignores it. The page type comes from the body class,
+never the hash: a Short plays at `#/`, the hash of Home, and is `WEB_PAGE_TYPE_SHORTS`. It is an
+allow-list so an unknown page keeps the Deck awake, the safe way to be wrong.
+
+---
+
+# Feasibility study (2026-07, before anything was run)
 
 **Verdict: NOT a dead end, and NOT the same verdict as PiP. There is no engine or architectural
 blocker — a muted inline preview `<video>` (or an animated-thumbnail `<img>`) is ordinary page
@@ -128,7 +168,7 @@ low-res clips are a *plausible* AV1-only surface. Bounded by three facts:
 
 ### 2b. The Cobalt TV UA — a real HYPOTHESIS (same shape as voice search)
 
-We ship `Mozilla/5.0 (ChromiumStylePlatform) Cobalt/26.lts.0,gzip(gfe)` (`config/app.json`
+We shipped `Mozilla/5.0 (ChromiumStylePlatform) Cobalt/26.lts.0,gzip(gfe)` until 2026-11 (`config/app.json`
 `user_agent`). Leanback may gate a preview on a platform capability token, or route it through an
 `h5vcc`/Starboard service this Chromium-based build **does not have** (zero Starboard symbols in the
 binary; input-ux §13.2 is exactly this failure for voice). Two ways our UA could hide preview: (i) the
@@ -139,6 +179,8 @@ UA, so the first capture tells us which bundle we got.
 **Probe:** compare the §1 enumeration under our Cobalt UA vs a different TV UA (PS4 / Tizen /
 generic-Cobalt UAs also reached interactive Leanback — `../milestones/m138.md` §Leanback UA). Preview
 under one UA and not ours ⇒ the UA is the suppressor.
+
+**Answered 2026-11-04:** see the top of this file.
 
 ### 2c. `mediaCapabilities.decodingInfo` answers — subsumed by 2a
 
@@ -245,3 +287,15 @@ a chrome-layer PiP-window backend ported into the shell.
 - Is it **focus**-triggered (works today) or **pointer-hover**-gated (needs a synthesizer)? (§4)
 - If it is a video, is it hw (`VaapiVideoDecoder`) or sw (`Dav1dVideoDecoder`) decoded, and what does
   it cost against the P4 baseline? (§5)
+
+## Review notes (OLED, 2026-11-04)
+
+- The filter wraps XHR only and that is enough. Search results filter correctly: a tile on Search plays
+  in Live and not in Animated, and `next` is XHR. A Channel tile played in neither, so it proves nothing.
+- The id is searched as a quoted phrase. A leading `-` excludes the term: `-tJYN-eG1zk` returned 0 clips
+  raw and 11, including its own, quoted. Quoting finds ordinary ids just as well.
+- One dwell on an unseen tile downloads 300 KB to 1.7 MB and caches about 15 neighbours, so moving on
+  aborts the search. This is the real cost of the default mode.
+- Animated covers `ytlr-tile-renderer` tiles only. A Search result is a `yt-lockup-view-model` whose
+  picture is a static `<image>` with no `ytlr-thumbnail-details`, so it keeps its still image; Live
+  works there. Showing a clip on it needs positioning code of its own.

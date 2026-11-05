@@ -106,6 +106,11 @@ class DevToolsClient {
   // Page.reload ignoring the HTTP cache. Returns engine acceptance.
   bool reload();
 
+  // Page.bringToFront: gives the page's view input focus inside the engine. Real keyboard events
+  // reach the page only while it has that focus; CDP-dispatched keys and pointer input do not need
+  // it. gamescope's focused window does not change. Returns engine acceptance.
+  bool focus_page();
+
   // Install a script that runs at the start of every new document, before the page's own scripts
   // (Page.addScriptToEvaluateOnNewDocument). Sticky: re-installed on every reconnect. `source` is
   // raw JS (JSON-escaped internally). Returns engine acceptance.

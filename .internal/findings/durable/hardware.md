@@ -81,7 +81,9 @@ feature flag ANGLE stays on Vulkan and decode silently falls back to software.
 - **Power:** `just power 120` on battery, mean **5.91 W over 120 samples** (V×I) under
   `VaapiVideoDecoder`, PASS vs ≤9 W, playback confirmed before and after (2026-07-10,
   `milestones/m138.md`). A 2026-10-21 run read 6.39 W (PASS) on SteamOS 3.8.28 with a different
-  video and brightness — not comparable to that baseline.
+  video and brightness — not comparable to that baseline. On 2026-11-04, 6.00 W over 120 samples with
+  the PS4 UA, page focus and full animation at 8% brightness, 0 of 8007 frames dropped, against 6.17 W
+  under the same setup without full animation.
 - LCD: untested.
 
 **The rule (survives any Cobalt/Mesa bump):** display-layer corruption is invisible to the media

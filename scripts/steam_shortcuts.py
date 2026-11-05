@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Manage the Deckback non-Steam shortcut + library artwork on a Steam Deck.
+"""Manage the Deckback non-Steam shortcut, library artwork and controller layout on a Steam Deck.
 
 Runs ON the Deck, stdlib only (binary shortcuts.vdf parsed here).
 
-  * `add`     — write the shortcut with appid = crc32(exe+appname) | 0x80000000 (backup kept).
+  * `add`     — write the shortcut with appid = crc32(exe+appname) | 0x80000000 and an `icon` field
+                naming the grid icon `art` installs (backup kept).
   * `remove`  — delete every matching shortcut (backup kept) and its grid artwork.
   * `art`     — install capsule/hero/logo/header/icon PNGs into userdata/<id>/config/grid/.
+  * `layout`  — make Deckback's controller layout the one Steam uses for the app, for each Steam user
+                (backup kept); a layout the user already chose stays. `--remove` undoes it.
 
-Steam rewrites shortcuts.vdf from memory on exit, so `add`/`remove` refuse while Steam runs.
+Steam rewrites shortcuts.vdf and the layout choices from memory on exit, so `add`, `remove` and
+`layout` refuse while Steam runs.
 Grid files are named grid/<appid>{,p,_hero,_logo,_icon}.png after the entry's stored `appid`.
 """
 import argparse
 import glob
 import os
+import re
 import shutil
 import sys
 import zlib
@@ -130,6 +135,11 @@ def grid_id(exe, appname):
     """crc32(exe+appname) | 0x80000000, the conventional non-Steam grid appid."""
     crc = zlib.crc32((exe + appname).encode("utf-8")) & 0xFFFFFFFF
     return crc | 0x80000000
+
+
+def grid_icon_path(vdf, appid):
+    """The icon `art` installs for `appid` next to `vdf`: what the shortcut's `icon` field names."""
+    return os.path.join(os.path.dirname(os.path.abspath(vdf)), "grid", f"{appid}_icon.png")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -286,7 +296,8 @@ def cmd_add(args):
 
     path = vdfs[0]
     appid = grid_id(args.exe, args.appname)
-    entry = _new_shortcut_entry(appid, args.appname, args.exe, args.start_dir, args.icon,
+    icon = args.icon or grid_icon_path(path, appid)
+    entry = _new_shortcut_entry(appid, args.appname, args.exe, args.start_dir, icon,
                                 args.launch_options)
     # Drop any prior entries with our AppName so re-running is idempotent (no duplicate tiles).
     kept = [(t, k, e) for (t, k, e) in items if not _matches(e, args.appname)]
@@ -297,6 +308,120 @@ def cmd_add(args):
     dump_shortcuts(path, root_key, reindexed)
     print(f"{path}: added '{args.appname}' (appid {appid}) exe={args.exe!r} opts={args.launch_options!r}"
           + ("" if created else f" (backup: {path}.deckback.bak)"))
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------
+# Controller layout. Steam takes a Deck layout per app from each user's text-VDF configset, keyed by
+# the lowercased app name; a "template" value names a file in controller_base/templates/.
+# ---------------------------------------------------------------------------------------------
+
+LAYOUT_FILE = "deckback_controller_neptune.vdf"
+CONFIGSET_FILE = "configset_controller_neptune.vdf"
+EMPTY_CONFIGSET = '"controller_config"\n{\n}\n'
+
+
+def _steam_dirs(explicit):
+    if explicit:
+        return [explicit] if os.path.isdir(explicit) else []
+    seen, out = set(), []
+    for d in (os.path.expanduser("~/.local/share/Steam"), os.path.expanduser("~/.steam/steam")):
+        real = os.path.realpath(d)
+        if os.path.isdir(d) and real not in seen:
+            seen.add(real); out.append(d)
+    return out
+
+
+def _configset_paths(steam):
+    """One configset per Steam user. Steam only creates a user's on their first layout change."""
+    users = sorted(os.path.basename(d) for d in glob.glob(os.path.join(steam, "userdata", "*"))
+                   if os.path.basename(d).isdigit() and os.path.basename(d) != "0")
+    return [os.path.join(steam, "steamapps", "common", "Steam Controller Configs", u, "config",
+                         CONFIGSET_FILE) for u in users]
+
+
+def _app_block(text, appname):
+    """The app's whole block in a configset, or None."""
+    return re.search(rf'^[ \t]*"{re.escape(appname.lower())}"\s*\{{[^{{}}]*\}}[ \t]*\n?', text,
+                     re.MULTILINE | re.IGNORECASE)
+
+
+def _write_configset(path, text):
+    """Atomic, with a one-time backup of the file as it was before we first edited it."""
+    bak = path + ".deckback.bak"
+    if os.path.exists(path) and not os.path.exists(bak):
+        shutil.copy2(path, bak)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def _read_configset(path):
+    if not os.path.exists(path):
+        return EMPTY_CONFIGSET
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def _choose_layout(path, appname):
+    text = _read_configset(path)
+    block = _app_block(text, appname)
+    if block:
+        ours = LAYOUT_FILE in block.group(0)
+        print(f"{path}: {'already uses' if ours else 'keeping the layout chosen in Steam, not'} "
+              f"Deckback's layout")
+        return True
+    close = text.rstrip().rfind("}")
+    if close < 0:
+        print(f"{path}: not a configset, left alone", file=sys.stderr)
+        return False
+    entry = f'\t"{appname.lower()}"\n\t{{\n\t\t"template"\t\t"{LAYOUT_FILE}"\n\t}}\n'
+    _write_configset(path, text[:close] + entry + text[close:])
+    print(f"{path}: Deckback's layout chosen (backup: {path}.deckback.bak)")
+    return True
+
+
+def _unchoose_layout(path, appname):
+    if not os.path.exists(path):
+        return
+    text = _read_configset(path)
+    block = _app_block(text, appname)
+    if block and LAYOUT_FILE in block.group(0):
+        _write_configset(path, text[:block.start()] + text[block.end():])
+        print(f"{path}: Deckback's layout removed")
+
+
+def cmd_layout(args):
+    if not args.remove and not args.template:
+        print("layout needs --template (or --remove)", file=sys.stderr); return 2
+    if _steam_running() and not args.force:
+        print("Steam is running — close it first (edits are lost when Steam exits), or pass --force",
+              file=sys.stderr)
+        return 3
+    steams = _steam_dirs(args.steam_dir)
+    if not steams:
+        print("no Steam directory found", file=sys.stderr); return 3
+    done = 0
+    for steam in steams:
+        installed = os.path.join(steam, "controller_base", "templates", LAYOUT_FILE)
+        paths = _configset_paths(steam)
+        if args.remove:
+            for path in paths:
+                _unchoose_layout(path, args.appname)
+            if os.path.exists(installed):
+                os.remove(installed); print(f"rm {installed}")
+            done += 1
+            continue
+        if not paths:
+            continue
+        os.makedirs(os.path.dirname(installed), exist_ok=True)
+        shutil.copyfile(args.template, installed)
+        done += sum(_choose_layout(path, args.appname) for path in paths)
+    if not done:
+        print("no Steam user to set the layout for: sign in to Steam first", file=sys.stderr)
+        return 3
     return 0
 
 
@@ -321,11 +446,19 @@ def main():
     d.add_argument("--exe", default="/usr/bin/flatpak")
     d.add_argument("--launch-options", default="run io.github.properrr.deckback")
     d.add_argument("--start-dir", default=os.path.expanduser("~/"))
-    d.add_argument("--icon", default="")
+    d.add_argument("--icon", default="", help="icon file (default: the one `art` installs)")
     d.add_argument("--force", action="store_true",
                    help="edit even if Steam is running (the edit will be lost when Steam exits)")
     d.add_argument("--vdf", default="")
     d.set_defaults(func=cmd_add)
+    y = sub.add_parser("layout", help="use Deckback's controller layout (Steam must be off)")
+    y.add_argument("--appname", default="Deckback")
+    y.add_argument("--template", default="", help="the layout file to install")
+    y.add_argument("--remove", action="store_true", help="undo: drop the choice and the template")
+    y.add_argument("--steam-dir", default="", help="Steam's directory (default: find it)")
+    y.add_argument("--force", action="store_true",
+                   help="edit even if Steam is running (the edit will be lost when Steam exits)")
+    y.set_defaults(func=cmd_layout)
     args = ap.parse_args()
     return args.func(args)
 

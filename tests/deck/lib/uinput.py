@@ -1,12 +1,16 @@
 """Synthetic evdev devices on the Deck, driven over SSH by a generated program on /dev/uinput.
 
 Use CDP for "does Leanback do X"; use uinput for "does the launcher's evdev path notice Y". Steam
-Input may double-deliver a new pad's presses, so assert that focus moved, not how many times.
+Input may double-deliver a new pad's presses, so assert that focus moved, not how many times. A
+fresh pad costs a hotplug scan on every press: use `HeldPad` unless the test is about hotplug.
 """
 
 from __future__ import annotations
 
+import base64
 import struct
+
+from lib.ssh import DeckUnreachable
 
 # ---- kernel constants (linux/input-event-codes.h, linux/uinput.h) --------------------------------
 
@@ -18,6 +22,8 @@ BTN_TL, BTN_TR = 0x136, 0x137
 BTN_SELECT, BTN_START = 0x13A, 0x13B
 BTN_THUMBL, BTN_THUMBR = 0x13D, 0x13E
 BTN_TOUCH = 0x14A
+
+KEY_KP8, KEY_KP4, KEY_KP6, KEY_KP2 = 72, 75, 77, 80
 
 ABS_X, ABS_Y, ABS_Z = 0x00, 0x01, 0x02
 ABS_RX, ABS_RY, ABS_RZ = 0x03, 0x04, 0x05
@@ -182,6 +188,14 @@ def gamepad_spec(name="deckback-test-pad"):
     )
 
 
+def keypad_spec(name="deckback-test-keypad"):
+    """A full keyboard: what Deckback's Steam layout makes of a trackpad edge is a keypad arrow.
+
+    The whole key range, because a device with four keys is not classed as a keyboard.
+    """
+    return DeviceSpec(name, keys=tuple(range(1, 120)))
+
+
 def touchscreen_spec(name="deckback-test-touch", width=1280, height=800):
     """A multitouch panel shaped like the FTS3528 by capability, not by its USB id."""
     return DeviceSpec(
@@ -262,7 +276,10 @@ def encode_events(events):
 
 # ---- the program that actually runs on the Deck --------------------------------------------------
 
-_REMOTE = r'''
+# The launcher rescans /dev/input every 2 s (kHotplugScanMs), stretched by the OSD's per-tick CDP work.
+FIND_PAD_S = 4.0
+
+_SETUP = r'''
 import ctypes, fcntl, os, struct, sys, time, base64
 
 UI_DEV_CREATE, UI_DEV_DESTROY = {ui_create}, {ui_destroy}
@@ -305,7 +322,9 @@ except OSError as e:
 # The consumer (our launcher, and gamescope) must notice the new /dev/input/eventN and open it
 # before any event we send is observable. The launcher rescans on a 2 s hotplug tick.
 time.sleep(settle)
+'''
 
+_PLAY_ONCE = r'''
 if events:
     os.write(fd, events)
     time.sleep(0.15)
@@ -315,13 +334,22 @@ os.close(fd)
 print("uinput: ok")
 '''
 
+# One base64 line of packed events per move, acknowledged once written. EOF destroys the device, so
+# a test that dies cannot leave a pad behind.
+_PLAY_HELD = r'''
+print("ready", flush=True)
+for line in sys.stdin:
+    os.write(fd, base64.b64decode(line))
+    print("ok", flush=True)
 
-def remote_program(spec, events=(), settle=2.5):
-    """The Python source to run on the Deck. Deterministic: same inputs, same bytes."""
-    import base64
+fcntl.ioctl(fd, UI_DEV_DESTROY)
+os.close(fd)
+'''
 
+
+def _program(template, spec, events, settle):
     spec.validate()
-    return _REMOTE.format(
+    return template.format(
         ui_create=UI_DEV_CREATE,
         ui_destroy=UI_DEV_DESTROY,
         ui_evbit=UI_SET_EVBIT,
@@ -338,6 +366,61 @@ def remote_program(spec, events=(), settle=2.5):
         props=list(spec.props),
         settle=settle,
     )
+
+
+def remote_program(spec, events=(), settle=2.5):
+    """The Python source to run on the Deck. Deterministic: same inputs, same bytes."""
+    return _program(_SETUP + _PLAY_ONCE, spec, events, settle)
+
+
+def held_program(spec, settle=FIND_PAD_S):
+    """The source of a device that stays up and plays the moves it reads from stdin."""
+    return _program(_SETUP + _PLAY_HELD, spec, (), settle)
+
+
+def held_command(spec, settle=FIND_PAD_S):
+    """The shell command running `held_program`, whose stdin must stay free for the moves."""
+    source = base64.b64encode(held_program(spec, settle).encode()).decode()
+    return f"python3 -c 'import base64,sys;exec(base64.b64decode(sys.argv[1]))' {source}"
+
+
+class PadUnavailable(RuntimeError):
+    """/dev/uinput cannot be used on the Deck: an environment fault, never a product one."""
+
+
+class HeldPad:
+    """One synthetic device kept alive across moves.
+
+    Only its creation waits for the launcher's hotplug scan, so a move costs milliseconds. `deck` is
+    anything with `spawn(command)` returning a Popen with piped stdin, stdout and stderr. When the
+    device goes away it raises by cause: PadUnavailable (no usable /dev/uinput), DeckUnreachable (ssh
+    itself) or RuntimeError (anything else).
+    """
+
+    def __init__(self, deck, spec, settle=FIND_PAD_S):
+        self._proc = deck.spawn(held_command(spec, settle))
+        if self._proc.stdout.readline().strip() != b"ready":
+            self._raise_exit()
+
+    def send(self, events):
+        """Play `events` and return once the device has them."""
+        self._proc.stdin.write(base64.b64encode(encode_events(events)) + b"\n")
+        self._proc.stdin.flush()
+        if self._proc.stdout.readline().strip() != b"ok":
+            self._raise_exit()
+
+    def close(self):
+        self._proc.stdin.close()
+        self._proc.wait(timeout=5)
+
+    def _raise_exit(self):
+        err = self._proc.stderr.read().decode(errors="replace").strip()
+        rc = self._proc.wait()
+        if rc == 3:
+            raise PadUnavailable(err)
+        if rc == 255:
+            raise DeckUnreachable(f"ssh transport failure holding a pad: {err}")
+        raise RuntimeError(f"synthetic pad failed (rc={rc}): {err}")
 
 
 # ---- reading what the real devices can do --------------------------------------------------------

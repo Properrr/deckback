@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""L0 tests for scripts/steam_shortcuts.py `add` — the installer's binary-VDF write path.
+"""L0 tests for scripts/steam_shortcuts.py: the installer's writes into Steam's files.
 
 `add` must store `appid = grid_id(exe, appname)` so `art` and Steam name the grid files alike.
+`layout` must choose Deckback's layout without disturbing any other app or a user's own choice.
 """
 import argparse
 import importlib.util
 import os
+import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _SPEC = importlib.util.spec_from_file_location(
@@ -78,6 +81,25 @@ class Add(unittest.TestCase):
             self.assertTrue(os.path.isfile(vdf))
             self.assertEqual(len(_matching(vdf)), 1)
 
+    def test_add_names_the_icon_art_installs(self):
+        with tempfile.TemporaryDirectory() as d:
+            vdf = os.path.join(d, "shortcuts.vdf")
+            assets = os.path.join(d, "assets")
+            os.makedirs(assets)
+            with open(os.path.join(assets, "icon.png"), "wb") as f:
+                f.write(b"png")
+            self.assertEqual(ss.cmd_add(_add_args(vdf)), 0)
+            self.assertEqual(ss.cmd_art(argparse.Namespace(vdf=vdf, appname="Deckback",
+                                                           assets=assets)), 0)
+            icon = ss._entry_field(_matching(vdf)[0], "icon")
+            self.assertTrue(os.path.isfile(icon), f"icon field names a missing file: {icon!r}")
+
+    def test_add_keeps_an_explicit_icon(self):
+        with tempfile.TemporaryDirectory() as d:
+            vdf = os.path.join(d, "shortcuts.vdf")
+            self.assertEqual(ss.cmd_add(_add_args(vdf, icon="/opt/mine.png")), 0)
+            self.assertEqual(ss._entry_field(_matching(vdf)[0], "icon"), "/opt/mine.png")
+
     def test_add_writes_a_backup_when_editing_an_existing_file(self):
         with tempfile.TemporaryDirectory() as d:
             vdf = os.path.join(d, "shortcuts.vdf")
@@ -85,6 +107,121 @@ class Add(unittest.TestCase):
             ss.cmd_add(_add_args(vdf))
             self.assertTrue(os.path.isfile(vdf + ".deckback.bak"))
 
+
+
+class Layout(unittest.TestCase):
+    """`layout` against a throwaway Steam directory."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.steam = os.path.join(self.tmp.name, "Steam")
+        os.makedirs(os.path.join(self.steam, "userdata", "111", "config"))
+        self.template = os.path.join(self.tmp.name, "steam_input.vdf")
+        with open(self.template, "w") as f:
+            f.write('"controller_mappings" {}')
+        self.configset = os.path.join(self.steam, "steamapps", "common", "Steam Controller Configs",
+                                      "111", "config", ss.CONFIGSET_FILE)
+        self.installed = os.path.join(self.steam, "controller_base", "templates", ss.LAYOUT_FILE)
+
+    def layout(self, **over):
+        args = dict(appname="Deckback", template=self.template, remove=False, steam_dir=self.steam,
+                    force=True)
+        args.update(over)
+        return ss.cmd_layout(argparse.Namespace(**args))
+
+    def seed(self, text):
+        os.makedirs(os.path.dirname(self.configset), exist_ok=True)
+        with open(self.configset, "w") as f:
+            f.write(text)
+
+    def text(self):
+        with open(self.configset) as f:
+            return f.read()
+
+    def test_creates_the_configset_and_installs_the_template(self):
+        self.assertEqual(self.layout(), 0)
+        self.assertTrue(os.path.isfile(self.installed))
+        self.assertEqual(self.text(), '"controller_config"\n{\n\t"deckback"\n\t{\n'
+                                      f'\t\t"template"\t\t"{ss.LAYOUT_FILE}"\n\t}}\n}}\n')
+
+    def test_keeps_every_other_app_and_backs_up_once(self):
+        seed = '"controller_config"\n{\n\t"primehack"\n\t{\n\t\t"template"\t\t"x.vdf"\n\t}\n}\n'
+        self.seed(seed)
+        self.layout()
+        self.assertIn('"primehack"', self.text())
+        self.assertIn('"deckback"', self.text())
+        with open(self.configset + ".deckback.bak") as f:
+            self.assertEqual(f.read(), seed)
+
+    def test_is_idempotent(self):
+        self.layout()
+        once = self.text()
+        self.layout()
+        self.assertEqual(self.text(), once)
+
+    def test_leaves_a_layout_the_user_chose(self):
+        seed = '"controller_config"\n{\n\t"deckback"\n\t{\n\t\t"workshop"\t\t"123"\n\t}\n}\n'
+        self.seed(seed)
+        self.assertEqual(self.layout(), 0)
+        self.assertEqual(self.text(), seed)
+
+    def test_covers_every_steam_user(self):
+        os.makedirs(os.path.join(self.steam, "userdata", "222", "config"))
+        self.layout()
+        other = self.configset.replace(os.sep + "111" + os.sep, os.sep + "222" + os.sep)
+        self.assertTrue(os.path.isfile(other))
+
+    def test_a_file_that_is_no_configset_is_left_alone(self):
+        self.seed("garbage")
+        self.assertEqual(self.layout(), 3)
+        self.assertEqual(self.text(), "garbage")
+
+    def test_remove_undoes_it_and_keeps_the_rest(self):
+        self.seed('"controller_config"\n{\n\t"primehack"\n\t{\n\t\t"workshop"\t\t"9"\n\t}\n}\n')
+        before = self.text()
+        self.layout()
+        self.assertEqual(self.layout(template="", remove=True), 0)
+        self.assertEqual(self.text(), before)
+        self.assertFalse(os.path.exists(self.installed))
+
+    def test_remove_leaves_a_layout_the_user_chose(self):
+        seed = '"controller_config"\n{\n\t"deckback"\n\t{\n\t\t"workshop"\t\t"123"\n\t}\n}\n'
+        self.seed(seed)
+        self.layout(template="", remove=True)
+        self.assertEqual(self.text(), seed)
+
+    def test_no_steam_user_is_an_environment_failure(self):
+        shutil.rmtree(os.path.join(self.steam, "userdata"))
+        self.assertEqual(self.layout(), 3)
+
+    def test_refuses_while_steam_runs(self):
+        with mock.patch.object(ss, "_steam_running", return_value=True):
+            self.assertEqual(self.layout(force=False), 3)
+        self.assertFalse(os.path.exists(self.configset))
+
+    def test_needs_a_template_unless_removing(self):
+        self.assertEqual(self.layout(template=""), 2)
+
+    def test_shipped_layout_binds_both_trackpads_to_keypad_arrows(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "config", "steam_input.vdf")
+        with open(path, encoding="utf-8-sig") as f:
+            text = f.read()
+        self.assertIn('"controller_neptune"', text)
+        for key in ("KEYPAD_8", "KEYPAD_2", "KEYPAD_4", "KEYPAD_6"):
+            self.assertEqual(text.count(f"key_press {key}"), 2, key)
+
+    def test_shipped_layout_binds_the_rear_grips_as_documented(self):
+        """L4 = X, R4 = Y, L5 = A, R5 = B. Steam's `_upper` grips are L4 and R4, the plain ones L5 and
+        R5. R4 is the documented gesture toggle, so swapping the pairs would turn it into Back."""
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "config", "steam_input.vdf")
+        with open(path, encoding="utf-8-sig") as f:
+            text = f.read()
+        l4, r4 = "button_back_left_upper", "button_back_right_upper"
+        l5, r5 = "button_back_left", "button_back_right"
+        for grip, button in ((l4, "X"), (r4, "Y"), (l5, "A"), (r5, "B")):
+            self.assertRegex(text, rf'"{grip}"\s*\{{\s*"activators"\s*\{{\s*"Full_Press"\s*\{{\s*'
+                                   rf'"bindings"\s*\{{\s*"binding"\s*"xinput_button {button}"')
 
 if __name__ == "__main__":
     unittest.main()

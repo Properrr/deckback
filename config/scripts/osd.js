@@ -6,6 +6,8 @@
 // inline style attribute, no innerHTML) and keep-alive'd like the other launcher overlays.
 // Captions sub-tab: combo rows (←/→ cycle) and a preferred-language list (X removes, ←/→ reorders, A
 // on the add-row opens a picker; L1/R1 jump ±10). Edits return "apply:cc.<key>=<val>" and stay open.
+// Controls and Browsing sub-tabs: combo rows plus a note. Edits return "apply:ctl.<key>=<val>" or
+// "apply:brw.<key>=<val>" and stay open.
 (function (p) {
   var ID = '__deckback_osd';
 
@@ -100,6 +102,8 @@
     "#__deckback_osd .cval{color:#fff;display:flex;align-items:center;gap:12px;}" +
     "#__deckback_osd .cval .arrow{color:#9a9a9a;font-weight:700;}" +
     "#__deckback_osd .chead{color:#9fd0ff;font-weight:700;padding:8px 18px 0;}" +
+    "#__deckback_osd .cnote{color:#9a9a9a;font-size:19px;line-height:1.5;padding:12px 18px 0;" +
+    "max-width:64ch;}" +
     "#__deckback_osd .langrow{display:flex;align-items:center;justify-content:space-between;" +
     "gap:24px;padding:10px 18px 10px 34px;border-radius:11px;font-size:23px;}" +
     "#__deckback_osd .langrow .x{color:#9a9a9a;font-weight:600;font-size:19px;}" +
@@ -212,6 +216,8 @@
 
     var hasUpdate = !!p.upd_has;
     var cc = p.cc || null;
+    var ctl = p.ctl || null;
+    var brw = p.brw || null;
 
     var order = ['settings', 'updates'];
     if (p.about_name) order.push('about');
@@ -236,6 +242,8 @@
     pSettings.setAttribute('data-tab', 'settings');
     var subs = ['keys'];
     if (cc) subs.push('captions');
+    if (ctl) subs.push('controls');
+    if (brw) subs.push('browsing');
 
     var subSel = el('div', 'subsel');
     subSel.setAttribute('data-focus', '1');
@@ -356,6 +364,8 @@
       subs: subs,
       sub: 'keys',
       cc: cc,
+      ctl: ctl,
+      brw: brw,
       subLabel: subLabel,
       subContent: subContent,
       keysScroll: keysScroll,
@@ -384,25 +394,35 @@
       return code;
     }
 
+    function comboRow(row) {
+      var cr = el('div', 'crow');
+      cr.setAttribute('data-focus', '1');
+      cr.setAttribute('data-role', 'combo');
+      cr.setAttribute('data-key', row.key);
+      cr.appendChild(el('span', 'clbl', row.label));
+      var val = el('div', 'cval');
+      val.appendChild(el('span', 'arrow', '‹'));
+      var vtext = el('span', null, comboText(row));
+      val.appendChild(vtext);
+      val.appendChild(el('span', 'arrow', '›'));
+      cr.appendChild(val);
+      cr.__row = row;
+      cr.__vtext = vtext;
+      return cr;
+    }
+
+    function buildRows(model) {
+      var rows = model.rows || [];
+      for (var r = 0; r < rows.length; r++) S.subContent.appendChild(comboRow(rows[r]));
+      if (model.note) S.subContent.appendChild(el('div', 'cnote', model.note));
+    }
+
     function buildCaptions() {
       var rows = (S.cc && S.cc.rows) || [];
       for (var r = 0; r < rows.length; r++) {
         var row = rows[r];
         if (row.kind === 'combo') {
-          var cr = el('div', 'crow');
-          cr.setAttribute('data-focus', '1');
-          cr.setAttribute('data-role', 'combo');
-          cr.setAttribute('data-key', row.key);
-          cr.appendChild(el('span', 'clbl', row.label));
-          var val = el('div', 'cval');
-          val.appendChild(el('span', 'arrow', '‹'));
-          var vtext = el('span', null, comboText(row));
-          val.appendChild(vtext);
-          val.appendChild(el('span', 'arrow', '›'));
-          cr.appendChild(val);
-          cr.__row = row;
-          cr.__vtext = vtext;
-          S.subContent.appendChild(cr);
+          S.subContent.appendChild(comboRow(row));
         } else {
           S.subContent.appendChild(el('div', 'chead', row.label));
           for (var it = 0; it < row.items.length; it++) {
@@ -424,9 +444,11 @@
     }
 
     function renderSub() {
-      S.subLabel.textContent = S.sub === 'captions' ? 'Captions' : 'Keys';
+      S.subLabel.textContent = { captions: 'Captions', controls: 'Controls', browsing: 'Browsing' }[S.sub] || 'Keys';
       while (S.subContent.firstChild) S.subContent.removeChild(S.subContent.firstChild);
       if (S.sub === 'captions' && S.cc) buildCaptions();
+      else if (S.sub === 'controls' && S.ctl) buildRows(S.ctl);
+      else if (S.sub === 'browsing' && S.brw) buildRows(S.brw);
       else S.subContent.appendChild(S.keysScroll);
     }
 
@@ -515,7 +537,7 @@
       i = (i + dir + opts.length) % opts.length;
       row.value = opts[i].value;
       node.__vtext.textContent = opts[i].label;
-      return 'apply:cc.' + row.key + '=' + row.value;
+      return 'apply:' + (row.ns || 'cc') + '.' + row.key + '=' + row.value;
     }
     function removeLang(node) {
       var code = node.getAttribute('data-code');

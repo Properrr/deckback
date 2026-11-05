@@ -36,6 +36,7 @@ function makeEl(tag) {
     style: { props: {}, setProperty(k, v) { this.props[k] = v; }, getPropertyValue(k) { return this.props[k]; } },
     setAttribute(k, v) { this.attrs[k] = String(v); },
     getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    get firstChild() { return node.children[0] || null; },
     appendChild(c) { c.parentNode = node; c.isConnected = true; node.children.push(c); return c; },
     removeChild(c) { const i = node.children.indexOf(c); if (i >= 0) node.children.splice(i, 1); c.isConnected = false; },
     remove() { if (node.parentNode) node.parentNode.removeChild(node); },
@@ -236,6 +237,43 @@ function exec(S, cmd) { return S.exec(cmd); }
   const fn = eval(body);
   check(fn({ op: 'upd', upd_status: 'x' }) === 'gone', 'a patch on a torn-down menu reports gone');
   void S;
+}
+
+// The Controls section: reached from the section selector, and an edit answers with the ctl verdict.
+{
+  const row = { key: 'trackpads', label: 'Trackpads', kind: 'combo', ns: 'ctl', value: 'on',
+    options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }] };
+  const { S } = open({ ctl: { rows: [row], note: 'n' } });
+  check(S.subs.indexOf('controls') !== -1, 'a ctl model adds the Controls section');
+  exec(S, 'right');
+  check(S.sub === 'controls', 'right on the selector moves to Controls, got ' + S.sub);
+  exec(S, 'down');
+  check(exec(S, 'right') === 'apply:ctl.trackpads=off', 'an edit answers with the ctl verdict');
+  check(exec(S, 'left') === 'apply:ctl.trackpads=on', 'and cycles back');
+}
+{
+  const { S } = open();
+  check(S.subs.indexOf('controls') === -1, 'no ctl model, no Controls section');
+  check(S.subs.indexOf('browsing') === -1, 'no brw model, no Browsing section');
+}
+
+// The Browsing section: its own stop on the selector, and an edit answers with the brw verdict.
+{
+  const row = { key: 'previews', label: 'Video previews', kind: 'combo', ns: 'brw', value: 'animated',
+    options: [{ value: 'animated', label: 'Animated' }, { value: 'live', label: 'Live' },
+      { value: 'off', label: 'Off' }] };
+  const ctl = { key: 'trackpads', label: 'Trackpads', kind: 'combo', ns: 'ctl', value: 'on',
+    options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }] };
+  const { S } = open({ ctl: { rows: [ctl], note: 'n' }, brw: { rows: [row], note: 'n' } });
+  check(S.subs.join() === 'keys,controls,browsing', 'Browsing comes last, got ' + S.subs.join());
+  exec(S, 'right');
+  exec(S, 'right');
+  check(S.sub === 'browsing', 'right twice reaches Browsing, got ' + S.sub);
+  check(S.subLabel.textContent === 'Browsing', 'the selector names it');
+  exec(S, 'down');
+  check(exec(S, 'right') === 'apply:brw.previews=live', 'an edit answers with the brw verdict');
+  check(exec(S, 'right') === 'apply:brw.previews=off', 'and walks the options');
+  check(exec(S, 'right') === 'apply:brw.previews=animated', 'and wraps');
 }
 
 if (failures) {

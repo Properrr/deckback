@@ -66,6 +66,7 @@ PlayState decode_play_state(double bitmask) {
   s.playing = (b & 1) != 0;
   s.player_open = (b & 2) != 0;
   s.text_input_focused = (b & 4) != 0;
+  s.preview = (b & 8) != 0;
   return s;
 }
 
@@ -93,12 +94,13 @@ bool PlayerController::poll_once() {
   if (app_ready_ && !app_ready_->load(std::memory_order_acquire)) return false;
   // value_or(-1): an unreachable engine must decode to all-false, not to a stale or lucky value.
   const double raw = client_.eval_number(play_state_js()).value_or(-1);
-  const int bits = raw >= 0 ? (static_cast<int>(raw) & 7) : 0;  // NaN fails the comparison too
+  const int bits = raw >= 0 ? (static_cast<int>(raw) & 15) : 0;  // NaN fails the comparison too
   state_bits_.store(bits, std::memory_order_relaxed);
   const PlayState s = decode_play_state(bits);
 
-  platform_.set_idle_inhibited(s.playing);
-  if (s.playing && keep_awake_probe_ && !warned_keep_awake_) {
+  const bool watching = s.playing && !s.preview;
+  platform_.set_idle_inhibited(watching);
+  if (watching && keep_awake_probe_ && !warned_keep_awake_) {
     warned_keep_awake_ = true;
     if (keep_awake_probe_() == UnitState::Inactive) {
       warn(
