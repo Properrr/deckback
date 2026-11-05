@@ -187,12 +187,14 @@ void test_every_overlayable_key_is_applied() {
   const std::string path = tmp_path("deckback_user_test_6.json");
   const Config d;
   const auto flip = [](bool b) { return b ? "false" : "true"; };
-  write_file(path, std::string("{") +                                           //
-                       "\"captions_toast\": " + flip(d.captions_toast) +        //
-                       ", \"caption_remember\": " + flip(d.caption_remember) +  //
-                       ", \"caption_on\": " + flip(d.caption_on) +              //
-                       ", \"disable_touch\": " + flip(d.disable_touch) +        //
-                       ", \"touch_gestures\": " + flip(d.touch_gestures) +      //
+  write_file(path, std::string("{") +                                             //
+                       "\"captions_toast\": " + flip(d.captions_toast) +          //
+                       ", \"caption_remember\": " + flip(d.caption_remember) +    //
+                       ", \"caption_on\": " + flip(d.caption_on) +                //
+                       ", \"disable_touch\": " + flip(d.disable_touch) +          //
+                       ", \"disable_trackpads\": " + flip(d.disable_trackpads) +  //
+                       ", \"preview_mode\": \"off\"" +                            //
+                       ", \"touch_gestures\": " + flip(d.touch_gestures) +        //
                        ", \"touch_hide_cursor\": " + flip(d.touch_hide_cursor) +
                        ", \"caption_type\": \"zz-type\", \"caption_language\": \"zz\"" +
                        ", \"caption_control\": \"zz-control\"" +
@@ -203,6 +205,8 @@ void test_every_overlayable_key_is_applied() {
   s.apply(c);
   assert(c.captions_toast != d.captions_toast && c.caption_remember != d.caption_remember);
   assert(c.caption_on != d.caption_on && c.disable_touch != d.disable_touch);
+  assert(c.disable_trackpads != d.disable_trackpads);
+  assert(c.preview_mode == "off");
   assert(c.touch_gestures != d.touch_gestures && c.touch_hide_cursor != d.touch_hide_cursor);
   assert(c.caption_type == "zz-type" && c.caption_language == "zz");
   assert(c.caption_control == "zz-control");

@@ -41,6 +41,15 @@ struct Config {
   // at hover while our window is focused.
   bool disable_touch = true;
 
+  // Starts with trackpad mouse and scroll input dropped in the page (no_trackpad.js). A trackpad
+  // Steam Input binds to the D-pad arrives as the D-pad, so this cannot reach it. With
+  // disable_touch and touch_gestures both false a tap also arrives as a mouse click, and is dropped
+  // with them.
+  bool disable_trackpads = true;
+
+  // What a selected tile does: "live", "animated" or "off" (tile_preview.js).
+  std::string preview_mode = "animated";
+
   // Touch gesture router; mutually exclusive with `disable_touch`. The Navigator injects
   // `touch_gestures.js` instead of `no_pointer.js`, TouchModeGuard holds gamescope's mode at 4
   // (passthrough), and the launcher polls the page for recognised gestures and dispatches them as

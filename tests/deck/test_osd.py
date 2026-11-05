@@ -17,10 +17,7 @@ from lib import uinput as u
 _REPO = Path(__file__).resolve().parent.parent.parent
 _OSD_JS = _REPO / "config" / "scripts" / "osd.js"
 
-SETTLE_S = 0.6
-# The launcher rescans /dev/input every 2 s (kHotplugScanMs), stretched by the OSD's per-tick CDP
-# work; settle well past it so a new pad is opened before its event.
-UINPUT_SETTLE_S = 4.0
+SETTLE_S = 0.25
 OSD_PRESENT = "!!document.getElementById('__deckback_osd')"
 OSD_ABSENT = "!document.getElementById('__deckback_osd')"
 
@@ -196,15 +193,6 @@ def test_osd_tab_cycle_and_scroll(leanback):
 # ---- the full launcher path via /dev/uinput ------------------------------------------------------
 
 
-def _press(deck, code):
-    """Play one button press on a fresh synthetic pad; skip on a missing udev rule."""
-    rc, _, err = deck.python(u.remote_program(u.gamepad_spec(), u.press(code), settle=UINPUT_SETTLE_S),
-                             check=False)
-    if rc == 3:
-        pytest.skip(f"/dev/uinput unusable (environment): {err.strip()}")
-    assert rc == 0, f"synthetic pad failed (rc={rc}): {err.strip()}"
-
-
 @pytest.mark.gate
 def test_about_tab_renders_its_content(leanback):
     """The About tab paints title, features and version/author from the model it is given."""
@@ -226,34 +214,60 @@ def test_about_tab_renders_its_content(leanback):
 
 @pytest.mark.gate
 @pytest.mark.uinput
-def test_menu_opens_and_b_closes_the_osd(deck, leanback):
+def test_menu_opens_and_b_closes_the_osd(pad, leanback):
     """Menu (BTN_START) opens a populated OSD even with no update; B closes it."""
-    _press(deck, u.BTN_START)
+    pad.send(u.press(u.BTN_START))
     assert leanback.wait_for(OSD_PRESENT, timeout=5), "Menu (BTN_START) did not open the OSD"
     assert leanback.evaluate(
         "document.querySelectorAll('#__deckback_osd td.k').length"
     ) >= 1, "the OSD opened but the Keys sub-tab is empty"
 
-    _press(deck, u.BTN_EAST)  # B
+    pad.send(u.press(u.BTN_EAST))  # B
     assert leanback.wait_for(OSD_ABSENT, timeout=5), "B did not close the OSD"
+
+
+def _dpad(pad, dx, dy):
+    pad.send(u.dpad(dx, dy))
+    time.sleep(SETTLE_S)
 
 
 @pytest.mark.gate
 @pytest.mark.uinput
-def test_input_reaches_leanback_after_osd_closes(deck, leanback):
-    """After the menu closes, the D-pad moves Leanback focus again."""
-    _press(deck, u.BTN_START)
+def test_controls_row_flips_the_trackpad_flag_in_the_page(pad, leanback):
+    """Settings > Controls > Trackpads, driven by a pad, reaches the live page through the launcher."""
+    flag = "!!window.__dbTrackpadsOff"
+    assert leanback.wait_for(flag, timeout=5), "trackpads are not off by default"
+    pad.send(u.press(u.BTN_START))
     assert leanback.wait_for(OSD_PRESENT, timeout=5), "Menu did not open the OSD"
-    _press(deck, u.BTN_EAST)  # B closes
+    try:
+        _dpad(pad, 1, 0)  # Keys -> Captions
+        _dpad(pad, 1, 0)  # Captions -> Controls
+        assert leanback.evaluate("!!document.querySelector('#__deckback_osd .cnote')"), (
+            "the Controls section did not open"
+        )
+        _dpad(pad, 0, 1)  # down to the row
+        _dpad(pad, 1, 0)  # flip it on
+        assert leanback.wait_for("!window.__dbTrackpadsOff", timeout=5), "the edit never reached the page"
+        _dpad(pad, -1, 0)  # and back off
+        assert leanback.wait_for(flag, timeout=5), "the second edit never reached the page"
+    finally:
+        pad.send(u.press(u.BTN_EAST))
+        leanback.wait_for(OSD_ABSENT, timeout=5)
+
+
+@pytest.mark.gate
+@pytest.mark.uinput
+def test_input_reaches_leanback_after_osd_closes(pad, leanback):
+    """After the menu closes, the D-pad moves Leanback focus again."""
+    if not probes.leave_player(leanback):
+        pytest.skip("no tile to select on this page (environment): open a browse grid")
+    pad.send(u.press(u.BTN_START))
+    assert leanback.wait_for(OSD_PRESENT, timeout=5), "Menu did not open the OSD"
+    pad.send(u.press(u.BTN_EAST))  # B closes
     assert leanback.wait_for(OSD_ABSENT, timeout=5), "B did not close the OSD"
 
     before = leanback.evaluate(probes.ACTIVE_ELEMENT_EXPR)
-    rc, _, err = deck.python(u.remote_program(u.gamepad_spec(), u.dpad(0, 1), settle=UINPUT_SETTLE_S),
-                             check=False)
-    if rc == 3:
-        pytest.skip(f"/dev/uinput unusable: {err.strip()}")
-    assert rc == 0, err
-    time.sleep(SETTLE_S)
+    _dpad(pad, 0, 1)
     assert leanback.evaluate(probes.ACTIVE_ELEMENT_EXPR) != before, (
         "a D-pad press after the OSD closed did not move Leanback focus — input is trapped, the "
         "exact bug-b failure the capture<=>paint invariant exists to prevent."
@@ -262,12 +276,12 @@ def test_input_reaches_leanback_after_osd_closes(deck, leanback):
 
 @pytest.mark.gate
 @pytest.mark.uinput
-def test_capture_released_when_a_reload_wipes_the_open_menu(deck, leanback):
+def test_capture_released_when_a_reload_wipes_the_open_menu(pad, leanback):
     """A reload that wipes the open menu releases capture, so the D-pad reaches Leanback again.
 
     location.reload() stands in for suspend/resume: neither fires the navigator's app transition.
     """
-    _press(deck, u.BTN_START)
+    pad.send(u.press(u.BTN_START))
     assert leanback.wait_for(OSD_PRESENT, timeout=5), "Menu did not open the OSD"
 
     leanback.evaluate("location.reload()")
@@ -278,12 +292,7 @@ def test_capture_released_when_a_reload_wipes_the_open_menu(deck, leanback):
     time.sleep(3)  # let the reconciler's throttled tick (>=750 ms) release capture
 
     before = leanback.evaluate(probes.ACTIVE_ELEMENT_EXPR)
-    rc, _, err = deck.python(u.remote_program(u.gamepad_spec(), u.dpad(0, 1), settle=UINPUT_SETTLE_S),
-                             check=False)
-    if rc == 3:
-        pytest.skip(f"/dev/uinput unusable: {err.strip()}")
-    assert rc == 0, err
-    time.sleep(SETTLE_S)
+    _dpad(pad, 0, 1)
     assert leanback.evaluate(probes.ACTIVE_ELEMENT_EXPR) != before, (
         "after the reload wiped the open menu, a D-pad press did not reach Leanback — input is "
         "trapped behind a menu the launcher still thinks it owns (the suspend/resume passthrough bug)."

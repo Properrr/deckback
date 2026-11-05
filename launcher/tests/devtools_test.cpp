@@ -118,6 +118,7 @@ void test_integration() {
   assert(client.set_user_agent_override(
       "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/26.lts.0,gzip(gfe)"));
   assert(client.navigate("https://www.youtube.com/tv"));
+  assert(client.focus_page());
 
   // Script install (with an embedded quote) and permission grant are accepted.
   assert(client.add_script_on_new_document("var q = \"av01\"; void q;"));

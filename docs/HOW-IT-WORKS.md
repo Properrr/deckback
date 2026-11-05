@@ -156,8 +156,8 @@ only when `touch_gestures` is on.
   is **not built**.
 
 ### Identity — the TV user-agent ✅ Verified
-`navigator.cpp` arms a **sticky** `Network.setUserAgentOverride` with the Cobalt TV UA
-(`Mozilla/5.0 (ChromiumStylePlatform) Cobalt/26.lts.0,gzip(gfe)`) *before* the first navigation and
+`navigator.cpp` arms a **sticky** `Network.setUserAgentOverride` with a console TV UA
+(`Mozilla/5.0 (PS4; Leanback Shell) Gecko/20100101 Firefox/65.0 LeanbackShell/01.00.01.75 Sony PS4/ (PS4, , no, CH)`) *before* the first navigation and
 re-arms it across target teardown. A cast-receiver UA drops into an unusable "Ready to cast"
 screen; a desktop/SteamDeck UA selects a bundle with opaque overlay backgrounds. This is risk R1 —
 the biggest external dependency — hence the hot-swappable config and the nightly `just smoke`
@@ -197,6 +197,38 @@ rumble. Multitouch is delivered, but a touch with a second finger is ignored on 
 hence the config gate. *Verified by finger 2026-07-31 (OLED);* the rumble and the seek indicator
 past six double-taps are not. See
 [`.internal/findings/durable/touch-gestures.md`](../.internal/findings/durable/touch-gestures.md).
+
+**Trackpads.** Steam's default layout puts the left pad on the same axes as the D-pad and the right
+pad on the right stick, so the launcher cannot tell a trackpad from the control it imitates. The
+one-line installer therefore gives Deckback its own Steam layout (`config/steam_input.vdf`), which
+sends each trackpad edge as a keypad arrow. Nothing else sends those: the launcher's own arrows carry
+no keypad location. `config/scripts/no_trackpad.js` drops them while `window.__dbTrackpadsOff` is set
+or Settings is open, and otherwise holds a held edge to the D-pad's repeat rate; it drops pointer,
+click and wheel events with the flag too, and leaves touch alone so gestures keep working. Off is the
+default; Settings ▸ Controls flips it live and saves it (`disable_trackpads`); `osdmenu.cpp` re-sends
+the flag after every page load, and the page keeps a copy in `localStorage` for a reload nothing
+announces.
+
+**Tile previews.** Each tile's data asks Leanback to play the video inline after a three-second pause.
+`config/scripts/tile_preview.js` keeps that for the Live mode and renames the command in the API
+responses for the others, which Leanback then ignores. The TV client is never sent a moving thumbnail,
+so the Animated mode finds one with a signed-out web search for the video id and lays it over the
+tile. Settings ▸ Browsing sets the mode (`preview_mode`); `osdmenu.cpp` sends it after every page load
+and the page keeps a copy in `localStorage`. A change reloads the page once the menu closes, because
+tiles already loaded keep the mode they arrived under. A preview never holds the idle inhibitor.
+
+**Overlay look.** The signed-out fix leaves Cobalt's identity, and with it Cobalt's stylesheet: the one
+the PS4 identity gets puts a black box behind each line of text over video and hides the dimming layer.
+`config/scripts/overlay_style.js` adds `env_forceFullAnimation` to the URL before Leanback starts, which
+makes Leanback render that layer, then makes it translucent and clears the boxes, finding the rules by
+shape because Leanback renames its classes.
+
+**Keyboard focus.** The page starts without input focus inside the engine, and every real keyboard
+event, Steam's bindings included, is dropped until it has it. CDP-dispatched keys and pointer input
+do not need it, which is why nothing else showed the problem. The navigator checks
+`document.hasFocus()` on each poll and calls `Page.bringToFront` when it is false; that moves focus
+inside the engine only, so it cannot pull the screen away from Steam.
+*Verified on the OLED by finger, and with real key events through uinput and gamescope.*
 
 An `EVIOCGRAB` lock of the touch panel does not work on SteamOS: the launcher cannot open the panel
 node as the seat user, and **gamescope, not the app, reads the panel**. There is no such code; old
@@ -267,7 +299,7 @@ rumble path have not been verified on a Deck.
 ### Settings menu (OSD) + self-update ✅ L2-verified (OLED) / 🟡 parts
 `osdmenu.cpp` + `config/scripts/osd.js` are an in-app, controller-driven **Settings** menu, opened
 from a persistent top-right button (Menu ☰) — the app's engineering surface. Tabs: **Settings**
-(sub-tabs ‹ Keys | Captions ›), **Updates**, **About**. **Settings ▸ Keys** shows the live keymap
+(sub-tabs ‹ Keys | Captions | Controls ›), **Updates**, **About**. **Settings ▸ Keys** shows the live keymap
 (reusing the controls-card derivation so the two can't disagree); **Settings ▸ Captions** is the
 first *writable* surface — an ordered preferred-language list (add/remove + a full-language picker,
 L1/R1 page-jump), the author/auto source policy, remember-last, and the toast. Edits persist to a

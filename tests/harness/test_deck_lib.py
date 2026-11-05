@@ -5,6 +5,8 @@ E.g. `struct input_event` is 24 bytes on x86-64 (`=llHHi` packs 16), and `parse_
 raise, not return 0.0.
 """
 
+import base64
+import io
 import os
 import shutil
 import socket
@@ -13,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "deck"))
@@ -157,6 +160,49 @@ class TestEventSequences(unittest.TestCase):
             self.assertEqual((gt, gc, gv), (t, c, v))
 
 
+class _FakeDeck:
+    """Runs a held-pad transcript: `replies` are the device's lines, in order."""
+
+    def __init__(self, replies, stderr=b"", rc=0):
+        self.proc = mock.Mock()
+        self.proc.stdin = io.BytesIO()
+        self.proc.stdin.close = lambda: None
+        self.proc.stdout = io.BytesIO(replies)
+        self.proc.stderr = io.BytesIO(stderr)
+        self.proc.wait.return_value = rc
+
+    def spawn(self, command):
+        self.command = command
+        return self.proc
+
+
+class TestHeldPad(unittest.TestCase):
+    def test_send_writes_one_line_of_packed_events(self):
+        deck = _FakeDeck(b"ready\nok\n")
+        u.HeldPad(deck, u.gamepad_spec()).send(u.press(u.BTN_SOUTH))
+        line = deck.proc.stdin.getvalue()
+        self.assertTrue(line.endswith(b"\n"))
+        self.assertEqual(base64.b64decode(line), u.encode_events(u.press(u.BTN_SOUTH)))
+
+    def test_exit_3_is_an_environment_fault(self):
+        with self.assertRaises(u.PadUnavailable):
+            u.HeldPad(_FakeDeck(b"", b"no uinput", rc=3), u.gamepad_spec())
+
+    def test_any_other_setup_failure_is_not_excused_as_environment(self):
+        with self.assertRaises(RuntimeError) as caught:
+            u.HeldPad(_FakeDeck(b"", b"boom", rc=1), u.gamepad_spec())
+        self.assertNotIsInstance(caught.exception, u.PadUnavailable)
+
+    def test_ssh_failure_is_transport(self):
+        with self.assertRaises(sshlib.DeckUnreachable):
+            u.HeldPad(_FakeDeck(b"", b"refused", rc=255), u.gamepad_spec())
+
+    def test_a_device_that_dies_mid_test_raises(self):
+        pad = u.HeldPad(_FakeDeck(b"ready\n"), u.gamepad_spec())
+        with self.assertRaises(RuntimeError):
+            pad.send(u.press(u.BTN_SOUTH))
+
+
 class TestRemotePrograms(unittest.TestCase):
     def test_remote_program_is_valid_python(self):
         src = u.remote_program(u.gamepad_spec(), u.press(u.BTN_SOUTH))
@@ -176,6 +222,17 @@ class TestRemotePrograms(unittest.TestCase):
     def test_remote_program_validates_before_emitting(self):
         with self.assertRaises(ValueError):
             u.remote_program(u.DeviceSpec("x", abs_axes={u.ABS_X: (5, 5, 0, 0)}))
+
+    def test_held_program_is_valid_python(self):
+        compile(u.held_program(u.gamepad_spec()), "<held>", "exec")
+
+    def test_held_program_exits_3_on_a_missing_uinput(self):
+        self.assertIn("sys.exit(3)", u.held_program(u.gamepad_spec()))
+
+    def test_held_command_decodes_to_the_held_program(self):
+        spec = u.gamepad_spec()
+        encoded = u.held_command(spec, settle=1).rsplit(" ", 1)[1]
+        self.assertEqual(base64.b64decode(encoded).decode(), u.held_program(spec, settle=1))
 
     def test_capabilities_program_is_valid_python(self):
         compile(u.capabilities_program(), "<caps>", "exec")

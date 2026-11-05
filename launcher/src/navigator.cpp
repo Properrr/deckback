@@ -82,6 +82,18 @@ void Navigator::loop() {
     if (ScriptLibrary::instance().install_sticky(client_, "hide_cursor"))
       info("navigator: cursor hidden (hide_cursor.js)");
   }
+  if (policy_.trackpad_guard) {
+    if (ScriptLibrary::instance().install_sticky(client_, "no_trackpad"))
+      info("navigator: trackpad guard installed (no_trackpad.js)");
+  }
+  if (policy_.tile_previews) {
+    if (ScriptLibrary::instance().install_sticky(client_, "tile_preview"))
+      info("navigator: tile previews installed (tile_preview.js)");
+  }
+  if (policy_.overlay_style) {
+    if (ScriptLibrary::instance().install_sticky(client_, "overlay_style"))
+      info("navigator: overlay style installed (overlay_style.js)");
+  }
   if (policy_.mic_autogrant) {
     const std::string origin = origin_of(url_);
     if (!origin.empty() && client_.grant_permissions(origin, "audioCapture"))
@@ -89,6 +101,7 @@ void Navigator::loop() {
   }
 
   bool announced = false;
+  bool focus_logged = false;
   int wait_ms = poll_ms_;
   do {
     wait_ms = poll_ms_;
@@ -123,6 +136,12 @@ void Navigator::loop() {
         announced = true;
         fail_attempt_ = 0;
         if (on_app_loaded_) on_app_loaded_();
+      }
+      // `== false`, not `!`: an unreachable engine answers nullopt.
+      if (on_app && client_.eval_bool("document.hasFocus()") == false && client_.focus_page() &&
+          !focus_logged) {
+        info("navigator: page had no input focus — focused it");
+        focus_logged = true;
       }
     }
   } while (!worker_.wait_or_stop(wait_ms));

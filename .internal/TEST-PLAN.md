@@ -112,6 +112,8 @@ All on the **OLED (Sephiroth)** unit. Dates are the finding dates.
 | **The TVHTML5 player exposes rate + quality ladders during playback** — `[0.25 .. 2]`, `["hd720","large","medium","small","auto"]`; `<video>.playbackRate` holds through real playback | P12.0b, `just feature-probe player` |
 | **Docked: the external mode never reaches the nested Xwayland** — 1920x1200 panel attached, gamescope screen stays 1280x800, TV shows the app mirrored+upscaled | P12.0c, `just feature-probe dock` |
 
+| **Signed-out playback under the PS4 UA, and no regression signed in** — through the real launcher on a fresh profile and on a copy of a signed-in one: 1080p on `VaapiVideoDecoder`, 0.0% green-band rows, 0 of 534 dropped; Subscriptions, YouTube Settings, deep link, subtitles (seen on screen), chapter and fixed seek, media keys, Settings menu. Swipe, tap, double-tap, hold and edge Back pass with injected `TouchEvent`s, **not a finger**. Cobalt failed 0/10 signed out on the Deck; PS4 passed 23/23 on the feature script. Repeated on the **installed bundle** through Steam: signed out 3/3, signed in 23/23, L2 gates **20/20, none skipped** | 2026-11-04, `durable/guest-drm.md` |
+
 ### B. Implemented, host-tested — hardware coverage partial or none
 The unit tests are good tests of the wrong layer. The last column says what hardware has not shown
 (and, where it has run, what it showed).
@@ -141,6 +143,10 @@ The unit tests are good tests of the wrong layer. The last column says what hard
 | OSD unanswered command keeps capture (`osdmenu_test`, 2026-10-21) | a dropped socket returns Unreachable and keeps capture; "gone" still releases; the reconcile tick decides | **On-Deck 2026-10-21:** `tests/deck/test_osd.py` gates 8/8. The unanswered-command path itself needs a dropped socket mid-menu, which L2 cannot cause |
 | Gesture long-poll, startup gating, one-pad loss (`gestures_test`, `player_test`, JS `touch_gestures.test.js`, 2026-10-21) | the router awaits `wait()` and does not spin on an instant empty answer; the player poll waits for the app; the pause retries a dropped session; each mutation-checked | **On-Deck 2026-10-21 (dev bundle):** idle CPU 3.69% → 1.50% of a core; the launcher's playback share (freeze test) 3.0 → 1.3 points; launch → `TV app loaded` 2.28 s → 0.84 s (median of 5), no startup warnings; gestures by finger feel unchanged; removing one of two uinput pads closed only that pad; L2 gates 16 pass, 2 environment skips |
 | Atomic CDM install + startup re-verify (`cdm_fetcher_test`, 2026-10-21) | a mismatched download writes nothing; the old file survives a refused install; a truncated pinned CDM is detected | anything with a real CDM (see `CdmFetcher` above) |
+
+| Steam tile `icon` field (`test_steam_shortcuts`, sim `shortcut` suite, 2026-11-04) | `add` names the file `art` installs; an explicit `--icon` wins; mutation-checked | The defect is confirmed on the OLED (`icon ''`); the icon showing in Steam after a restart is **not** |
+| Trackpads (`no_trackpad.test.js`, `test_steam_shortcuts`, `tests/deck/test_trackpad.py`, OLED, 2026-11-04) | The page gets keyboard focus on launch. Real keypad keys through uinput: 4 of 4 reach the page with On, 0 of 4 with Off, D-pad unaffected. Steam's own `key_press` reaches the page in all four directions (Xbox-id uinput pad, temporary layout). uinput D-pad presses: 20 of 20 gave one key and moved. `layout` applied to the real configset; Steam loaded it. Feature regression 23/23 with focus on. | The owner ran the six-step finger checklist on the OLED under the shipped layout and reported "does work!", with no per-step detail: Off silent, On edges, hold speed, grips, Steam keyboard. Treat the grips and the keyboard as covered by that report only. LCD untested. |
+| Previews and overlay look (`browse_settings_test`, `tile_preview.test.js`, `overlay_style.test.js`, `tests/deck/test_previews.py`, OLED, 2026-11-04) | All three modes through the real menu: Animated shows a clip and no video, Live plays on the tile, Off shows neither. No text sits on a black box on the real pause screen: with the bug injected the gate reads 30 of 32 boxed, clean 0 of 32. A playing Short keeps the Deck awake (state bits 1, no preview bit). Signed out on the shipped config, fresh profile: `X5xlTpuiRCE` and `aJBwX2eqZNk` at 1080p, no `drm=`, `VaapiVideoDecoder`, 0.0% green-band rows, sign-in screen issues a code. A load of bare `/tv` keeps full animation and the video dims behind the pause screen. Gates 27/27 with 0 skipped, twice; `dfeat` wander 23/23 | Finishing a sign-in under the PS4 UA. The LCD. Whether a Leanback update keeps the shapes `overlay_style.js` matches. Animated on Search, which keeps its still image |
 
 ### C. Implemented, **zero verification** — highest risk
 Code exists, no test at any tier, never exercised on a device.
@@ -239,6 +245,14 @@ consumer sees the new `eventN`.
 > (`findings/durable/hardware.md`). Prefer CDP key injection for behavioral
 > assertions (it bypasses evdev and Steam entirely) and use uinput **only** to exercise the
 > evdev→launcher path itself.
+
+> **Held pads:** the `pad` and `keypad` fixtures keep one device up for the whole run, so a move costs
+> milliseconds. A fresh pad costs the launcher's 2 s hotplug scan on every press, so only a test about
+> hotplug makes one. After a move, wait on the condition you need: a fixed sleep hides races.
+
+> **Skipped is not passed:** `--no-skip` turns an unreachable Deck into a failure but not a skip. A
+> launch from Steam stops on the account picker, where the tests needing tiles or a video skip and the
+> run exits 0. Pick the profile first and require 0 skipped.
 
 **Recipes:** `just test-deck [expr]` → pytest over SSH; `just cert [suite]` → §6.
 

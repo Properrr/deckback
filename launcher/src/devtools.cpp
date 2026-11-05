@@ -804,6 +804,10 @@ bool DevToolsClient::reload() {
   return session_->request("Page.reload", R"({"ignoreCache":true})").has_value();
 }
 
+bool DevToolsClient::focus_page() {
+  return session_->request("Page.bringToFront", "{}").has_value();
+}
+
 bool DevToolsClient::add_script_on_new_document(std::string_view source) {
   return session_->add_sticky_script(source);
 }

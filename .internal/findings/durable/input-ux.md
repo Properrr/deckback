@@ -122,6 +122,61 @@ made inert by `disable_touch` (§3), which needs no engage/disengage — it is s
 - Rear buttons/trackpad/gyro + glyphs are a **Steam Input config** deliverable, not evdev.
 - Rumble is evdev force-feedback (`haptic.cpp`), not SDL2 — holds the dependency budget.
 
+## 6.5 Trackpads
+Measured on the OLED, 2026-11-04. Trackpads are off by default (owner's call); Settings ▸ Controls
+turns them on.
+
+- **Without a layout the app cannot see a trackpad.** A Deckback tile with no per-app entry runs
+  Valve's `controller_neptune_gamepad_joystick.vdf`: the left pad reports `ABS_HAT0X/Y`, the real
+  D-pad's signal, and fires on touch; the right pad reports `ABS_RX/RY`, the right stick; a right-pad
+  click is R3. None of it is mouse or wheel, so nothing in the page can gate it. `/dev/hidraw*` would
+  tell them apart but is absent from the sandbox, and exposing it needs `--device=all`, a permission
+  self-update refuses.
+- **So Deckback ships a layout** (`config/steam_input.vdf`, installed by `steam_shortcuts.py layout`):
+  Valve's template with both pads in `dpad` mode bound to `key_press KEYPAD_8/2/4/6`, and the grips
+  bound. A keypad arrow reaches the page as `key=ArrowUp`, `code=Numpad8`, `location=3` with NumLock
+  off, and Leanback acts on it. The launcher's arrows are location 0, so `no_trackpad.js` can drop the
+  pads and leave the D-pad alone. With NumLock on the same key should be the digit `8`: the guard
+  drops any keypad key while off, but what Leanback does with one while on is not measured.
+- **Grip names mislead:** `button_back_left_upper` and `button_back_right_upper` are **L4 and R4**, the
+  plain `button_back_left` and `button_back_right` are L5 and R5. Steam's UI calls the first pair the
+  upper grips, and EmuDeck's template on the OLED labels them L4 and R4. No `_lower` name exists in any
+  Valve template. The virtual pad does not carry the grips, so only a finger can check them; the
+  owner's checklist included R4 and passed as a whole.
+- **Steam's per-app layout** lives in `Steam Controller Configs/<id>/config/
+  configset_controller_neptune.vdf`, keyed by the lowercased app name; `"template"` names a file in
+  `controller_base/templates/`. EmuDeck uses the same mechanism. Edit it with Steam closed. In Game
+  Mode the session respawns Steam within about a second, so wait on the old PID: a poll for "no
+  process named steam" can miss the gap.
+- **A key needs page focus; a wheel does not.** See below. A scrollwheel binding moved the selection
+  while key bindings did nothing, which read as a broken layout.
+- **A held key repeats every 40 ms** after 600 ms. `no_trackpad.js` holds a pad key to `kRepeatMs`
+  (130 ms); the launcher's own repeat does not apply, since the pads never pass through it.
+
+- **Limits of the design.** The guard goes by key location, so while off it also drops a real
+  keyboard's numpad. An install updated in-app has the toggle but not the layout, so the pads ignore it
+  until the one-liner is re-run. Steam does not know the toggle's state, so pad haptics may still fire
+  while off (not measured). The layout costs the right pad its fast scroll and R3 click.
+
+### ★ The page starts without keyboard focus
+`document.hasFocus()` is false on every launch, though the X input focus is on our window. While it is
+false, every real key is dropped before the page: XTest on `:0` or `:1`, a uinput keyboard, Steam's
+`key_press`. CDP-dispatched keys and pointer input do not need focus, which is why nothing showed it
+until a Steam key binding was tried. `Page.bringToFront` sets it, and the navigator re-asserts it on
+each poll. Measured: it survives a reload and the Settings menu; it stays true while Steam holds the
+screen; and `bringToFront` with Steam in front leaves `GAMESCOPE_FOCUSED_APP` on Steam. It does not
+expose the Gamepad API: `getGamepads()` stays null after a press, and a press still gives one key.
+
+### Testing this without a finger
+- **XTest** delivers keys on `:0` or `:1` once the page has focus. A wheel arrives through `:0` only.
+- **Steam's own key output:** give a uinput pad with an Xbox id (`045e:028e`) a temporary layout in
+  `configset_controller_xbox360.vdf` whose D-pad is bound to `key_press KEYPAD_*`. Steam adopts the pad
+  and the page sees `Numpad*`, `location=3`, beside the launcher's location-0 arrow for the same press.
+  All four directions passed. Only the trackpad surface itself needs a finger.
+- **Probes:** comparing tag and class cannot see a move between tiles (20 of 20 uinput presses read as
+  unchanged), so `ACTIVE_ELEMENT_EXPR` carries the text. A listener on `document` never fires for a key
+  Leanback handles: count at a `window` capture listener added after the guard.
+
 ## 7. Gap analysis vs mobile YouTube / tablets / hybrid handhelds
 Benchmarks: current mobile-YouTube gestures, the Switch YouTube app (closest hybrid analog; it
 shipped with no swipe support at all —

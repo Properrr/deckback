@@ -47,7 +47,7 @@ cat >&2 <<'EOF'
 Next steps:
   1. In Game Mode, open the Deckback shortcut's controller settings.
   2. Import the "Deckback" layout (config/steam_input.vdf) or apply the community layout by that
-     name, so the standard controls reach the in-app input layer and the rear grips/trackpad map.
+     name, so the standard controls reach the in-app input layer and the rear grips/trackpads map.
   3. Controls: A=select, B=back, X=play/pause, L1/R1=scrub, L2/R2=previous/next chapter,
      View=captions, Menu=settings (hold Y there to exit).
   4. DRM (rentals/some originals) is OFF by default; free YouTube needs nothing. To enable it, set

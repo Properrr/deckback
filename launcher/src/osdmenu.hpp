@@ -17,6 +17,8 @@
 namespace deckback {
 
 class CaptionSettings;
+class BrowseSettings;
+class ControlSettings;
 
 // In-app OSD Settings menu. Focus/tab/scroll state lives in config/scripts/osd.js; this owns
 // open/close, the top-right Settings button, playback gating, and the C++<->JS command bridge.
@@ -60,6 +62,12 @@ struct OsdMenuConfig {
   // Captions sub-tab: read at open and mutated on each edit. Not owned; null hides the sub-tab.
   // Shared with the input layer, so an edit takes effect on the next press.
   CaptionSettings* captions = nullptr;
+  // Controls sub-tab, and the owner of the page's trackpad flag, which tick() re-sends after every
+  // load. Not owned; null hides the sub-tab.
+  ControlSettings* controls = nullptr;
+  // Browsing sub-tab, and the owner of the page's preview mode, which tick() re-sends after every
+  // load. Its edits wait for the menu to close, because a change reloads the page.
+  BrowseSettings* browse = nullptr;
   std::function<void()> on_update_confirm;
   std::function<void()> on_update_ignore;
   std::function<void()> on_update_check;
@@ -135,6 +143,12 @@ class OsdMenuController {
 
   // Paces the menu liveness probe, which asks osd.js for its state rather than checking presence.
   Throttle menu_probe_{kOverlayReconcileMs};
+  // The page lost or never had the trackpad flag; a failed send retries on this throttle.
+  bool trackpads_dirty_ = true;
+  Throttle trackpad_retry_{kOverlayReconcileMs};
+  // The same for the preview mode.
+  bool previews_dirty_ = true;
+  Throttle preview_retry_{kOverlayReconcileMs};
 
   mutable std::mutex model_mu_;
   bool has_update_ = false;

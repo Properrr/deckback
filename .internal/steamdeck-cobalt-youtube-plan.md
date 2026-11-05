@@ -73,9 +73,9 @@
 ```
 
 **Key architectural bets**
-1. **Identity:** ship a Cobalt TV-client UA (`config/app.json:user_agent`, currently `Mozilla/5.0 (ChromiumStylePlatform) Cobalt/26.lts.0,gzip(gfe)`), config-driven and hot-swappable, so Leanback serves the TV app and enables its console feature set. This is the single biggest external dependency/risk (§8, R1).
+1. **Identity:** ship a non-Cobalt TV-client UA (`config/app.json:user_agent`, a PS4 Leanback Shell string; a Cobalt UA gets signed-out sessions DRM-only streams, `findings/durable/guest-drm.md`), config-driven and hot-swappable, so Leanback serves the TV app and enables its console feature set. This is the single biggest external dependency/risk (§8, R1).
 2. **Input at the embedder layer, not page JS:** the launcher translates evdev gamepad state into CDP `Input.dispatchKeyEvent`s, which arrive `isTrusted=true` — no engine patch, works before page JS loads, survives page navigation. (VacuumTube does input with injected JS in Electron.)
-3. **Two-level input:** in-app native handling is primary; a shipped Steam Input template ("Gamepad with deck-specific extras") is the transport. Trackpad-as-pointer passes through unmodified; **the touchscreen is inert by default** (`disable_touch`, `findings/durable/touch-lock.md`), with opt-in touch gestures (`touch_gestures`, `findings/durable/touch-gestures.md`).
+3. **Two-level input:** in-app native handling is primary; a shipped Steam Input template ("Gamepad with deck-specific extras") is the transport. Trackpad pointer and scrolling are **off by default** (Settings ▸ Controls); **the touchscreen is inert by default** (`disable_touch`, `findings/durable/touch-lock.md`), with opt-in touch gestures (`touch_gestures`, `findings/durable/touch-gestures.md`).
 
 ---
 
@@ -168,8 +168,7 @@ Mechanism (from S0.6): the launcher reads evdev and dispatches trusted CDP key e
 | LT / RT | Previous / next chapter (`chapter_back`/`chapter_fwd`); a fixed `skip_seconds` skip when a video has no chapters | launcher action (`chapter_seek.js`) |
 | ☰ Start | Open the OSD Settings menu (Keys / Updates / About; present whenever CDP is up); holding Y inside it exits the app | launcher action (`osd.js`) |
 | ⧉ Select | Toggle captions | launcher action (`toggle_captions.js` drives the player's caption module) |
-| Right trackpad | Pointer + click (optional, off by default) | mouse |
-| Left trackpad | Scroll lists | wheel |
+| Left / right trackpad | Each edge moves the selection (off by default; Settings ▸ Controls) | keypad arrows, Steam layout |
 | Touchscreen | **Inert by default** (`disable_touch`); opt-in gestures (`touch_gestures`) | `no_pointer.js` + gamescope hover / gesture router + gamescope passthrough |
 | L4/L5/R4/R5 | Duplicate face buttons for reachability (R4 = Y) | Steam Input template |
 | Steam / QAM | Reserved by Steam | — |

@@ -19,6 +19,7 @@ sys.path.insert(0, str(_HERE))
 sys.path.insert(0, str(_REPO / "scripts"))
 
 from lib import ssh as sshlib  # noqa: E402
+from lib import uinput  # noqa: E402
 
 CDP_PORT = int(os.environ.get("DECKBACK_CDP_PORT", "9222"))
 ARTIFACTS = _REPO / "artifacts"
@@ -64,6 +65,27 @@ def deck(request, deck_host):
             pytest.fail(msg)
         pytest.skip(msg)
     return sshlib.Ssh(deck_host, port)
+
+
+def _held(deck, spec):
+    try:
+        device = uinput.HeldPad(deck, spec)
+    except uinput.PadUnavailable as e:
+        pytest.skip(f"/dev/uinput unusable (environment): {e}")
+    yield device
+    device.close()
+
+
+@pytest.fixture(scope="session")
+def pad(deck):
+    """A gamepad held for the whole run. A test about hotplug makes its own fresh one instead."""
+    yield from _held(deck, uinput.gamepad_spec())
+
+
+@pytest.fixture(scope="session")
+def keypad(deck):
+    """A keypad held for the whole run: the keys Deckback's Steam layout gives the trackpads."""
+    yield from _held(deck, uinput.keypad_spec())
 
 
 @pytest.fixture(scope="session")

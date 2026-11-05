@@ -45,7 +45,7 @@ run_launcher() {
 
 # The one-line installer's Steam-tile writing: shortcuts.vdf + grid/ art are plain files Steam reads.
 run_shortcut() {
-  note "suite: shortcut — installer Steam tile + artwork (steam_shortcuts.py add/art)"
+  note "suite: shortcut — installer Steam tile, artwork and layout (steam_shortcuts.py add/art/layout)"
   local uid=1000000001
   local cfg="/tmp/steamhome/.local/share/Steam/userdata/$uid/config"
   mkdir -p "$cfg"
@@ -74,9 +74,22 @@ grid = os.path.join(cfg, "grid")
 missing = [suf for suf in ("", "p", "_hero", "_logo", "_icon")
            if not os.path.isfile(os.path.join(grid, f"{gid}{suf}.png"))]
 assert not missing, f"missing art suffixes {missing} for appid {gid}"
+icon = ss._entry_field(e, "icon")
+assert icon == os.path.join(grid, f"{gid}_icon.png"), f"icon field does not name the grid icon: {icon!r}"
 print(f"  Steam tile + 5 art files written for appid {gid} — installer shortcut logic proven")
 PY
     ok "installer shortcut + artwork land correctly (no Deck, no GPU)"
+    local steam=/tmp/steamhome/.local/share/Steam
+    if python3 "$SRC/scripts/steam_shortcuts.py" layout --steam-dir "$steam" --force \
+      --template "$SRC/config/steam_input.vdf" >/tmp/layout.log 2>&1 &&
+      grep -q deckback_controller_neptune.vdf \
+        "$steam/steamapps/common/Steam Controller Configs/$uid/config/configset_controller_neptune.vdf" &&
+      [ -f "$steam/controller_base/templates/deckback_controller_neptune.vdf" ]; then
+      ok "installer chooses Deckback's controller layout"
+    else
+      cat /tmp/layout.log
+      bad "choose controller layout"
+    fi
   else
     bad "assert shortcut+art layout"
   fi

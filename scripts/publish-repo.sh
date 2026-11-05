@@ -142,6 +142,7 @@ cp flatpak/assets/screenshots/*.png                  "$site/screenshots/"
 # fetches. Keep these names in sync with the fetch URLs in scripts/web-install.sh.
 cp scripts/web-install.sh                            "$site/install.sh"
 cp scripts/steam_shortcuts.py                        "$site/steam_shortcuts.py"
+cp config/steam_input.vdf                            "$site/steam_input.vdf"
 mkdir -p "$site/steam"
 cp flatpak/assets/steam/capsule.png flatpak/assets/steam/header.png flatpak/assets/steam/hero.png \
    flatpak/assets/steam/logo.png flatpak/assets/steam/icon.png "$site/steam/"
@@ -160,7 +161,7 @@ fi
 
 # Assert the staged tree, not the sources: a missing file is a silent 404 until the next Release.
 for f in index.html deckback.flatpakrepo "${app}.flatpakref" install.sh steam_shortcuts.py \
-  repo/config icon.png; do
+  steam_input.vdf repo/config icon.png; do
   [ -e "$site/$f" ] || die_assert "staged site is missing $f — the one-line installer would 404 (see scripts/publish-repo.sh)"
 done
 
@@ -168,7 +169,7 @@ cat >&2 <<EOF
 
 Site staged in ${site}/ :
   index.html · deckback.flatpakrepo · ${app}.flatpakref · repo/ · icon.png · banner.png · screenshots/
-  install.sh · steam_shortcuts.py · steam/ (one-line "smart install")
+  install.sh · steam_shortcuts.py · steam_input.vdf · steam/ (one-line "smart install")
 
 Test it locally:
   (cd ${site} && python3 -m http.server 8000)

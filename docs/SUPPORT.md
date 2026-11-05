@@ -120,15 +120,24 @@ bundled `config/app.json` value and relaunch.
 
 ### Applying the controller layout
 
-Non-Steam apps can't ship an official layout, so apply it once:
+The one-line installer sets the **Deckback** layout for you. It maps the rear grips (L4/L5/R4/R5) and
+the trackpads, and passes the standard controls through to Deckback's input layer. If you already
+chose a different layout for Deckback in Steam, the installer leaves your choice alone.
 
-1. In Game Mode, open the Deckback shortcut → the controller (gamepad) icon → layout settings.
-2. **Import** `config/steam_input.vdf` (the "Deckback" layout), or pick the community layout of that
-   name. This maps the rear grips (L4/L5/R4/R5), trackpads, and gyro, and passes the standard controls
-   through to Deckback's input layer.
+If you installed another way, close Steam and run the one-line installer, or import
+`config/steam_input.vdf` from the Deckback shortcut → the controller (gamepad) icon → layout settings.
 
-> The bundled `steam_input.vdf` is a reviewed starting template. If Steam won't import it cleanly on
-> your SteamOS version, build a layout in Steam's configurator using the table above and export it.
+### Video previews
+
+When a video stays selected for a moment, its tile can preview it. Choose how in **Settings ▸ Browsing
+▸ Video previews**:
+
+- **Animated** (default): a short silent clip, where YouTube has one. Search results keep their still
+  picture.
+- **Live**: the video itself starts playing in the tile, with sound. This uses the most battery.
+- **Off**: no preview.
+
+The change applies when you close the menu; if a video is playing, it applies when you leave it.
 
 ### Touchscreen
 
@@ -142,6 +151,17 @@ Two mechanisms enforce this, and the cursor is hidden while Deckback is focused:
 
 Verified on an OLED Deck (2026-07-10): a tap produced cursor movement and **no** click, and did not
 navigate. The **controller is never affected**.
+
+### Trackpads
+
+The trackpads are **off by default**, because they move the selection at the lightest touch. The
+touchscreen and touch gestures are not affected. To turn them back on, open **Settings ▸ Controls**
+and set **Trackpads** to **On**: each edge of either trackpad then moves the selection like the
+D-pad. It takes effect immediately and is remembered.
+
+This needs the Deckback controller layout. If a trackpad still moves the selection while off, close
+Steam and run the one-line installer again. If you chose your own layout in Steam, the installer
+keeps it, so set that trackpad to **None** in Deckback's **Controller Settings** instead.
 
 ### Touch gestures (opt-in)
 

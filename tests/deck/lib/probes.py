@@ -6,6 +6,17 @@ Page-level `Runtime.evaluate` shows what YouTube believes about us; only the CDP
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+_APP_JSON = Path(__file__).resolve().parents[3] / "config" / "app.json"
+
+
+def configured_user_agent():
+    """The TV UA the shipped config sends."""
+    return json.loads(_APP_JSON.read_text())["user_agent"]
+
+
 # ---- page-level probe expressions ----------------------------------------------------------------
 
 # The page's view of the UA, which differs from the override we sent if it was lost on teardown.
@@ -20,11 +31,35 @@ ACCOUNT_PICKER_EXPR = "!!document.querySelector('.WEB_PAGE_TYPE_ACCOUNT_SELECTOR
 # The player is open when a <video> exists and the hash route is #/watch.
 PLAYER_OPEN_EXPR = "!!document.querySelector('video') && location.hash.indexOf('/watch') >= 0"
 
+# The text as well as the shape: neighbouring tiles and buttons differ in nothing else.
 ACTIVE_ELEMENT_EXPR = (
     "(function(){var e=document.activeElement;if(!e)return '';"
     "return (e.tagName||'')+'#'+(e.id||'')+'.'+(e.className||'')"
-    "+'@'+(e.getAttribute&&e.getAttribute('aria-label')||'');})()"
+    "+'@'+(e.getAttribute&&e.getAttribute('aria-label')||'')"
+    "+'|'+(e.textContent||'').trim().slice(0,60);})()"
 )
+
+PLAYER_UP_EXPR = "/WEB_PAGE_TYPE_(WATCH|SHORTS)\\b/.test(document.body.className)"
+TILE_FOCUSED_EXPR = "/^YTLR-(TILE-RENDERER|PLAYBACK-PREVIEW)$/.test(document.activeElement.tagName)"
+
+
+def leave_player(cdp, tries=4):
+    """Back out to a browse page with a tile selected, as a viewer would.
+
+    Setting location.hash changes the URL and leaves the player up, so it cannot do this.
+    """
+    for _ in range(tries):
+        if not cdp.evaluate(PLAYER_UP_EXPR):
+            break
+        cdp.dispatch_key("Escape")
+        cdp.pump(1.5)
+    for _ in range(tries):
+        if cdp.evaluate(TILE_FOCUSED_EXPR):
+            return True
+        cdp.dispatch_key("ArrowDown")
+        cdp.pump(1.0)
+    return False
+
 
 VIDEO_TIME_EXPR = "(function(){var v=document.querySelector('video');return v?v.currentTime:-1;})()"
 

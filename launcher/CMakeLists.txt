@@ -102,6 +102,8 @@ add_library(deckback_core STATIC
   src/pageoverlay.cpp
   src/http.cpp
   src/caption_settings.cpp
+  src/control_settings.cpp
+  src/browse_settings.cpp
   src/busloop.cpp
   src/platform.cpp
   src/updater.cpp
@@ -177,7 +179,8 @@ if(BUILD_TESTING)
   endfunction()
 
   deckback_test_group(pure
-    json util sha256 config config_store caption_settings caption_fuzz about scripts log profile)
+    json util sha256 config config_store caption_settings caption_fuzz control_settings browse_settings about
+    scripts log profile)
 
   deckback_test_group(cdp devtools navigator player errorpage gestures)
 
@@ -206,6 +209,18 @@ if(BUILD_TESTING)
     add_test(NAME js_hide_cursor
              COMMAND ${NODE_EXECUTABLE}
                      ${CMAKE_CURRENT_SOURCE_DIR}/../tests/js/hide_cursor.test.js)
+    # Pins what the trackpad guard drops, and that touch still reaches the gesture router.
+    add_test(NAME js_no_trackpad
+             COMMAND ${NODE_EXECUTABLE}
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../tests/js/no_trackpad.test.js)
+    # Pins the three preview modes and that a stale search answer cannot paint another tile.
+    add_test(NAME js_tile_preview
+             COMMAND ${NODE_EXECUTABLE}
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../tests/js/tile_preview.test.js)
+    # Pins which rules the overlay repair rewrites, by shape, and which it must leave alone.
+    add_test(NAME js_overlay_style
+             COMMAND ${NODE_EXECUTABLE}
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../tests/js/overlay_style.test.js)
   else()
     message(STATUS "node not found — skipping the JS tests (js_toggle_captions, js_osd_updates_nav,"
                    " js_touch_gestures)")

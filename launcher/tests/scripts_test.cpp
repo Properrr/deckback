@@ -68,6 +68,17 @@ void test_embedded_defaults_present() {
   assert(
       has(std::string(ScriptLibrary::instance().body("no_pointer")), "stopImmediatePropagation"));
   assert(has(std::string(ScriptLibrary::instance().body("toast")), "__deckback_toast"));
+  // The sticky guard and the one-shot that drives it must agree on the flag.
+  const std::string flag = "__dbTrackpadsOff";
+  assert(has(std::string(ScriptLibrary::instance().body("no_trackpad")), flag));
+  assert(has(ScriptLibrary::instance().render("trackpads", ScriptParams().set("off", true)), flag));
+  // The same for the preview mode.
+  const std::string mode = "__dbPreview";
+  assert(has(std::string(ScriptLibrary::instance().body("tile_preview")), mode));
+  assert(has(ScriptLibrary::instance().render("previews",
+                                              ScriptParams().set("mode", std::string_view("off"))),
+             mode));
+  assert(has(std::string(ScriptLibrary::instance().body("overlay_style")), "app-quality-root"));
   const std::string cc = ScriptLibrary::instance().render("toggle_captions");
   assert(has(cc, "getOption"));
   assert(has(cc, "setOption"));

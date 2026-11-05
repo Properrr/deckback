@@ -464,6 +464,31 @@ Leanback's Settings screen. Every Tier 1/2 item that starts must trace back to a
 
 ---
 
+## Follow-ups from 2026-11-04
+
+- [ ] **`--data-path` is dead on M138** (`milestones/m138.md`). The real profile is
+      `config/content_shell`, and `deckback/profile` is a stale copy. Switching to `--user-data-dir`
+      needs a migration first, or it signs users out. The comment in `main.cpp` has the two switches
+      backwards. Until then `DECKBACK_PROFILE` does nothing and `migrate_legacy_profile` can copy a
+      signed-in profile into any empty target.
+- [ ] `toggle_captions.js`: a View press in the first ~5 s of a video is lost, because the caption
+      module loads lazily and drops the first `setOption`. The script still answers `on:<lang>`. Same
+      under both UAs; on-Deck 2026-11-04.
+- [ ] A signed-out playback canary. `just smoke` never plays a video, so it passed through all of
+      `durable/guest-drm.md`. Fresh profile, one video, assert no `drm=1` in the qoe beacon. Overlaps
+      P12.20.
+- [x] On-Deck by a human: a real finger on both trackpads under the shipped layout (owner, OLED,
+      2026-11-04, reported as a whole; see TEST-PLAN).
+- [ ] On-Deck by a human: the tile icon after a Steam restart.
+- [x] `just power` with full animation on: 6.00 W over 120 samples, against 6.17 W before it (OLED,
+      2026-11-04, PS4 UA, page focus, brightness 8%). Whole-tree CPU 22%, against 21-23% before it.
+- [ ] Sign-in from scratch under the PS4 UA. On a fresh profile the sign-in screen issues a code; no
+      sign-in has been completed.
+- [ ] Cobalt on the `/tv` document and PS4 elsewhere: both UI and streams worked in a prototype, and it
+      would remove the overlay repair. Candidate for 0.0.13, with what it still owes in `durable/guest-drm.md`.
+- [ ] `tile_preview.js` hard-codes a WEB `clientVersion`. If animated clips stop appearing, check that
+      first; YouTube tolerates old versions for a long time, but not for ever.
+
 ## Dependency order
 
 P0 → P1 → P2 → P3 → P9 → P10. P4–P7 depend on P1 and feed P9. P8 starts after P1. Phase T gates P9.

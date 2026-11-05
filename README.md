@@ -152,9 +152,9 @@ To also skin the tile with the shipped capsule/hero/logo/header/icon art, copy
 
 ### 2 · Controller layout (Game Mode)
 
-Back in **Game Mode**, open the **Deckback** shortcut → the gamepad (controller) settings → and apply
-the community **Deckback** layout (mirrors [`config/steam_input.vdf`](config/steam_input.vdf)) so the
-standard buttons reach the in-app input layer:
+The one-line installer sets the **Deckback** layout ([`config/steam_input.vdf`](config/steam_input.vdf))
+for you. If you installed another way, import that file from the **Deckback** shortcut → the gamepad
+(controller) settings, so the standard buttons reach the in-app input layer:
 
 | Button | Action | Button | Action |
 |---|---|---|---|

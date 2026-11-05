@@ -16,6 +16,10 @@ status claim.
   L2 suite (`tests/deck/test_osd.py`, 8/8), and CDP-injected overlays (controls card, toast)
   rendering over real Leanback. Overlays need a Trusted Types policy: a bare `innerHTML` is a
   silent no-op on youtube.com/tv (`milestones/m138.md`).
+- **The UA is a PS4 Leanback Shell string, not Cobalt:** YouTube serves a signed-out session on any
+  Cobalt UA DRM-only streams, which fail as "This video format is not supported" with no CDM
+  (`durable/guest-drm.md`). After any UA change, test a signed-out video on a **fresh** profile,
+  which takes `--user-data-dir`: `--data-path` is ignored on M138 (`milestones/m138.md`).
 - **Hardware decode ships** on M138 (cobalt-27, the current pin):
   `--enable-features=VaapiVideoDecodeLinuxGL --use-angle=gl` are in `config/app.json`
   `cobalt_flags`. Verified on-Deck through the Flatpak under the DUAL gate —
@@ -47,6 +51,20 @@ status claim.
   - **`navigator.maxTouchPoints` reads 0** on a panel where touch demonstrably works, so nothing
     can feature-detect touch: a gate on `maxTouchPoints` / `'ontouchstart'` / `pointer: coarse`
     disables touch exactly where it works. That is why gestures are config-gated.
+- **Trackpads** (`durable/input-ux.md` §6.5): the app cannot see a trackpad under Valve's default
+  layout (the left pad is the D-pad's own axes), so the installer sets Deckback's Steam layout, which
+  sends keypad arrows that `no_trackpad.js` gates. Verified by finger on the OLED (2026-11-04), and
+  through Steam's real key output and real keys.
+- **The page starts without keyboard focus,** and real keys are dropped until it has it, while CDP keys
+  and pointer input are not, so CDP-only tests cannot see this. The navigator re-asserts it each poll
+  with `Page.bringToFront`, which leaves gamescope's focus alone. New input work must test real keys.
+- **Previews** (`durable/preview.md`): Leanback's live tile preview runs now the page has focus. The
+  mode is Settings > Browsing (`preview_mode`, default animated); animated finds moving thumbnails with a
+  signed-out web search, because the TV client is never sent them.
+- **Overlay look** (`durable/guest-drm.md`): non-Cobalt identities get a low-tier stylesheet.
+  `overlay_style.js` restores Cobalt's look without touching the identity: it adds
+  `env_forceFullAnimation` to the URL at document-start and repairs the rules. After a Leanback
+  change, check the pause screen: rules are matched by shape.
 - **Not verified on hardware:** auto-repeat acceleration, mic capture, single-instance lock, rumble.
   Voice search is withdrawn: removed from the launcher, it never worked on this engine.
 - **L2** (`just test-deck`, on-Deck over SSH+CDP) runs against the OLED Deck, but much of the suite

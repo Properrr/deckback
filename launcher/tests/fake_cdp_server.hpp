@@ -91,6 +91,7 @@ class FakeServer {
   // The other bits of PlayerController's poll bitmask: watch view open, text field focused.
   void set_player_open(bool p) { player_open_.store(p); }
   void set_text_focused(bool p) { text_focused_.store(p); }
+  void set_preview(bool p) { preview_.store(p); }
 
   // Page.navigate fails with this errorText for any URL except about:blank ("" = succeed). Models a
   // network outage in which about:blank still commits.
@@ -301,7 +302,7 @@ class FakeServer {
       else if (e.find("activeElement") != std::string::npos)
         result = "\"result\":{\"result\":{\"type\":\"number\",\"value\":" +
                  std::to_string((playing_.load() ? 1 : 0) | (player_open_.load() ? 2 : 0) |
-                                (text_focused_.load() ? 4 : 0)) +
+                                (text_focused_.load() ? 4 : 0) | (preview_.load() ? 8 : 0)) +
                  "}}";
       else if (e.find("WANT_NUM") != std::string::npos)
         result = "\"result\":{\"result\":{\"type\":\"number\",\"value\":42.5}}";
@@ -333,6 +334,7 @@ class FakeServer {
   std::atomic<bool> stop_{false};
   std::atomic<bool> playing_{true};
   std::atomic<bool> player_open_{false};
+  std::atomic<bool> preview_{false};
   std::atomic<bool> text_focused_{false};
   std::atomic<bool> retry_flag_{false};
   std::atomic<int> ws_upgrades_{0};

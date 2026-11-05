@@ -88,6 +88,9 @@ void test_decode_play_state() {
   assert(!s.playing && !s.player_open && s.text_input_focused);
   s = decode_play_state(7);
   assert(s.playing && s.player_open && s.text_input_focused);
+  assert(!s.preview);
+  s = decode_play_state(9);
+  assert(s.playing && s.preview && !s.player_open);
 
   // An unreachable engine (-1) and NaN decode to all-false: Browse, no idle inhibitor.
   for (double bad : {-1.0, std::nan("")}) {
@@ -342,6 +345,29 @@ void test_keep_awake_warns_once_when_helper_inactive() {
   assert(any_request_contains(server.take_requests(), kKeepAwakeNeedle));
 }
 
+// A tile preview is not a video: nothing to warn about yet, and the one warning is kept for a real
+// one.
+void test_keep_awake_warning_waits_for_a_real_video() {
+  testing::FakeServer server;
+  FakePlatform plat;
+  PlayerController pc(plat, "127.0.0.1", server.port(), 1000);
+  int probes = 0;
+  pc.set_keep_awake_probe([&probes] {
+    ++probes;
+    return UnitState::Inactive;
+  });
+  server.set_playing(true);
+  server.set_preview(true);
+  server.take_requests();
+  assert(pc.poll_once() == true);
+  assert(probes == 0);
+  assert(!any_request_contains(server.take_requests(), kKeepAwakeNeedle));
+  server.set_preview(false);
+  assert(pc.poll_once() == true);
+  assert(probes == 1);
+  assert(any_request_contains(server.take_requests(), kKeepAwakeNeedle));
+}
+
 // Helper running: probed once, never announced.
 void test_keep_awake_silent_when_helper_active() {
   testing::FakeServer server;
@@ -431,6 +457,7 @@ DECKBACK_TEST_MAIN(player) {
   test_resume_reloads_after_long_suspend();
   test_resume_no_reload_when_disabled();
   test_keep_awake_warns_once_when_helper_inactive();
+  test_keep_awake_warning_waits_for_a_real_video();
   test_keep_awake_silent_when_helper_active();
   test_keep_awake_silent_when_state_unknown();
   test_keep_awake_not_probed_while_idle();

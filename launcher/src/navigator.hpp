@@ -35,6 +35,15 @@ struct NavPolicy {
 
   // Inject hide_cursor.js; independent of the router.
   bool hide_cursor = false;
+
+  // Inject no_trackpad.js. It stays dormant until trackpads.js sets its flag.
+  bool trackpad_guard = false;
+
+  // Install tile_preview.js: the Settings menu's choice of what a selected tile does.
+  bool tile_previews = false;
+
+  // Install overlay_style.js: the full look of the player overlay on a low-tier identity.
+  bool overlay_style = false;
 };
 
 // Owns TV-UA injection and navigation over CDP on a background thread. The engine boots on

@@ -4,9 +4,14 @@
 #include "osdmenu.hpp"
 
 #include <cassert>
+#include <chrono>
 #include <cstdio>
 #include <string>
+#include <thread>
+#include <vector>
 
+#include "browse_settings.hpp"
+#include "control_settings.hpp"
 #include "fake_cdp_server.hpp"
 #include "harness.hpp"
 
@@ -228,7 +233,111 @@ void test_unanswered_command_keeps_capture() {
   assert(!osd.open());
 }
 
+bool sent_trackpads(const std::vector<std::string>& requests, const std::string& off) {
+  for (const std::string& r : requests)
+    if (r.find("__dbTrackpadsOff") != std::string::npos && r.find(off) != std::string::npos)
+      return true;
+  return false;
+}
+
+// A Controls edit reaches the live page without a restart, and captions never see it.
+void test_trackpad_edit_reaches_the_page() {
+  testing::FakeServer srv;
+  ControlSettings controls(nullptr, false);
+  OsdMenuConfig cfg;
+  cfg.cdp_port = srv.port();
+  cfg.controls = &controls;
+  OsdMenuController osd(cfg);
+  osd.tick(false);
+  assert(sent_trackpads(srv.take_requests(), "\\\"off\\\":false"));
+
+  assert(osd.open_menu());
+  srv.set_osd_cmd_reply("apply:ctl.trackpads=off");
+  assert(parse_verdict(osd.exec("right")).kind == OsdVerdict::Kind::Apply);
+  assert(controls.trackpads_off());
+  assert(osd.open());  // a settings edit keeps the menu up
+  srv.take_requests();
+  std::this_thread::sleep_for(std::chrono::milliseconds(kOverlayReconcileMs + 50));
+  osd.tick(false);
+  assert(sent_trackpads(srv.take_requests(), "\\\"off\\\":true"));
+}
+
+// A reload installs a fresh document with the flag unset; the setting has to be sent again.
+void test_trackpad_flag_is_resent_after_a_reload() {
+  testing::FakeServer srv;
+  ControlSettings controls(nullptr, true);
+  OsdMenuConfig cfg;
+  cfg.cdp_port = srv.port();
+  cfg.controls = &controls;
+  OsdMenuController osd(cfg);
+  osd.tick(false);
+  srv.take_requests();
+  osd.tick(false);
+  assert(!sent_trackpads(srv.take_requests(), "\\\"off\\\":true"));  // sent once, not per tick
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(kOverlayReconcileMs + 50));
+  osd.on_page_reloaded();
+  osd.tick(false);
+  assert(sent_trackpads(srv.take_requests(), "\\\"off\\\":true"));
+}
+
+bool sent_previews(const std::vector<std::string>& requests, const std::string& mode) {
+  for (const std::string& r : requests)
+    if (r.find("__dbPreview") != std::string::npos && r.find(mode) != std::string::npos)
+      return true;
+  return false;
+}
+
+// A change reloads the page, which would take an open menu with it, so it waits for the menu to
+// close.
+void test_preview_edit_reaches_the_page_when_the_menu_closes() {
+  testing::FakeServer srv;
+  BrowseSettings browse(nullptr, "animated");
+  OsdMenuConfig cfg;
+  cfg.cdp_port = srv.port();
+  cfg.browse = &browse;
+  OsdMenuController osd(cfg);
+  osd.tick(false);
+  assert(sent_previews(srv.take_requests(), "\\\"mode\\\":\\\"animated\\\""));
+
+  assert(osd.open_menu());
+  srv.set_osd_cmd_reply("apply:brw.previews=off");
+  assert(parse_verdict(osd.exec("right")).kind == OsdVerdict::Kind::Apply);
+  assert(browse.preview_mode() == "off");
+  assert(osd.open());
+  srv.take_requests();
+  std::this_thread::sleep_for(std::chrono::milliseconds(kOverlayReconcileMs + 50));
+  osd.tick(false);
+  assert(!sent_previews(srv.take_requests(), "\\\"mode\\\":\\\"off\\\""));
+
+  osd.close_menu();
+  osd.tick(false);
+  assert(sent_previews(srv.take_requests(), "\\\"mode\\\":\\\"off\\\""));
+}
+
+void test_preview_mode_is_resent_after_a_reload() {
+  testing::FakeServer srv;
+  BrowseSettings browse(nullptr, "off");
+  OsdMenuConfig cfg;
+  cfg.cdp_port = srv.port();
+  cfg.browse = &browse;
+  OsdMenuController osd(cfg);
+  osd.tick(false);
+  srv.take_requests();
+  osd.tick(false);
+  assert(!sent_previews(srv.take_requests(), "\\\"mode\\\":\\\"off\\\""));  // once, not per tick
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(kOverlayReconcileMs + 50));
+  osd.on_page_reloaded();
+  osd.tick(false);
+  assert(sent_previews(srv.take_requests(), "\\\"mode\\\":\\\"off\\\""));
+}
+
 DECKBACK_TEST_MAIN(osdmenu) {
+  test_trackpad_edit_reaches_the_page();
+  test_trackpad_flag_is_resent_after_a_reload();
+  test_preview_edit_reaches_the_page_when_the_menu_closes();
+  test_preview_mode_is_resent_after_a_reload();
   test_status_line();
   test_button_is_redrawn_when_a_same_url_reload_wipes_it();
   test_update_buttons();
