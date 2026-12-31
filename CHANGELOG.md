@@ -23,6 +23,9 @@ minor versions may include breaking changes.
 - Settings ▸ Updates shows and clears its dot, and shows release notes, while it is open. Long release
   notes can no longer stop Settings from opening.
 - Closing Deckback no longer hangs if the player stops responding.
+- **The one-line installer now adds the library tile, artwork and icon while Steam is open.** It asks to
+  close Steam and reopens it when done; before, it gave up after two minutes. If your Deckback has no
+  icon in Steam, run the installer again.
 - The installer adds Deckback to the library of every Steam account on the Deck. It used to pick one,
   sometimes the wrong one. A damaged library file of one account no longer stops the others.
 - The audio helper now works when the Deck's language is not English.

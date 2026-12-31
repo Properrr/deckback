@@ -109,9 +109,9 @@ curl -fsSL https://properrr.github.io/deckback/install.sh | bash
 ```
 
 That installs Deckback from our repo (so it **auto-updates**), grants the gamepad the access it
-needs, and adds the **Steam tile with full library artwork** — no manual steps. It will ask you to
-**fully close Steam** for the library edit (it waits, and backs up your shortcuts first). When it
-finishes, return to Game Mode and Deckback is in your library. *(Verified end-to-end on-device.)*
+needs, and adds the **Steam tile with full library artwork** — no manual steps. Steam has to
+**close** for the library edit: the installer asks, backs up your shortcuts, and reopens Steam. When it
+finishes, return to Game Mode and Deckback is in your library.
 
 - Needs **flatpak ≥ 1.16** (SteamOS 3.5+ ships it); the installer checks and stops early otherwise.
 - First run pulls the `org.freedesktop.Platform` 25.08 runtime from Flathub (a few minutes).
