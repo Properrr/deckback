@@ -23,6 +23,8 @@ minor versions may include breaking changes.
 - Settings ▸ Updates shows and clears its dot, and shows release notes, while it is open. Long release
   notes can no longer stop Settings from opening.
 - Closing Deckback no longer hangs if the player stops responding.
+- **On SteamOS 3.9 and later the keep-awake helper is no longer needed:** SteamOS keeps the screen on
+  while a video plays, and Deckback no longer warns that the helper is missing.
 - **The one-line installer now adds the library tile, artwork and icon while Steam is open.** It asks to
   close Steam and reopens it when done; before, it gave up after two minutes. If your Deckback has no
   icon in Steam, run the installer again.

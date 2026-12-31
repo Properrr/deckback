@@ -300,13 +300,16 @@ Attach that file to a GitHub issue along with:
 
 ## Sleep & battery
 
-SteamOS Game Mode dims the screen and auto-suspends after a few minutes with no **controller** input,
+**SteamOS 3.9 and later** keeps the screen on by itself while a video plays, so you need nothing extra.
+The rest of this section is for older versions (`Settings → System` shows yours).
+
+Before 3.9, SteamOS Game Mode dims the screen and auto-suspends after a few minutes with no **controller** input,
 and it does **not** count video playback as activity — so by default it will black out the screen
 (audio keeps playing) and eventually suspend in the middle of a video. Deckback can't stop this from
 *inside* the Flatpak sandbox: SteamOS exposes no screensaver-inhibit service there, and gamescope
 ignores sandbox-emulated input for its idle timer (only a real input device counts).
 
-**The fix — the idle-nudge helper (recommended).** A small host-side service that keeps the screen on
+**The fix before 3.9 — the idle-nudge helper.** A small host-side service that keeps the screen on
 and prevents auto-suspend by gently nudging a real input device every ~25 s **while a video is
 playing** (SteamOS ignores anything the sandbox can do, so it has to run on the host — same as the
 audio helper). It only nudges during playback, so the Deck still sleeps normally in menus, and the

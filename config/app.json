@@ -29,7 +29,7 @@
     "$comment": "While a video plays the launcher holds a logind idle inhibitor, polling play state over DevTools every devtools_poll_ms (needs remote_debugging_port). On resume it waits up to resume_online_timeout_ms (0 = don't wait) for resume_probe_host:resume_probe_port to accept a connection before resuming playback.",
     "devtools_poll_ms": 1000,
     "keep_awake_warn": true,
-    "$comment_keep_awake": "SteamOS dims and suspends mid-video unless the host-side helper deckback-idle-nudge.service is running (`just idle-nudge`). When keep_awake_warn is true, the launcher checks for it once on the first playback and shows a one-time toast if it is not active; it stays silent if it cannot tell. Set false to suppress the toast.",
+    "$comment_keep_awake": "SteamOS before 3.9 dims and suspends mid-video unless the host-side helper deckback-idle-nudge.service is running (`just idle-nudge`). When keep_awake_warn is true, the launcher checks for it once on the first playback and shows a one-time toast if it is not active; it stays silent on SteamOS 3.9+ or if it cannot tell. Set false to suppress the toast.",
     "resume_probe_host": "www.youtube.com",
     "resume_probe_port": 443,
     "resume_online_timeout_ms": 8000,

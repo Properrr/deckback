@@ -280,12 +280,11 @@ Unranked: dock state via gamescope's read-only `GAMESCOPE_DISPLAY_IS_EXTERNAL` a
   on TVs" [V secondary]. `PrepareForSleep` should cover hibernate [I].
 
 - **SteamOS 3.9** (stable 2026-10-23, 3.9.10 on 2026-12-21) and the Steam client, from Valve's notes
-  [V] and gamescope's log [V]; nothing below has been tried on a Deck. Our baseline and every hardware
-  result are 3.8.x.
+  [V] and gamescope's log [V]; only screen dimming has been tried on a Deck. Our baseline and every
+  other hardware result are 3.8.x.
   - **Screen dimming (client, 2026-10-13):** Steam now delays dimming "when the Steam Store, web
     browsers or other apps request to disable monitor sleep and screensavers while playing video".
-    The note does not name the interface. If it honours one we can reach, the host-side idle nudge can
-    go: the probe is in `TASKS.md`.
+    Confirmed on the OLED with 3.9.10: the helper is not needed there (`keep-awake.md`).
   - **Touch:** gamescope moved to wlroots 0.19 and gained `_STEAMOS_TOUCH_POINTER_EMULATION`; 3.9.8
     fixes a left click stuck after a two-finger tap. `touch-lock.md` and `touch-gestures.md` were
     measured on gamescope 3.16.23.4, so re-check both.

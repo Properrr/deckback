@@ -425,6 +425,17 @@ void test_decide_keep_awake() {
   assert(kKeepAwakeStaleMs >= 5 * 25'000);
 }
 
+// From 3.9 SteamOS stays awake by itself while a video plays, so no helper is needed.
+void test_steamos_keeps_awake() {
+  assert(steamos_keeps_awake("NAME=\"SteamOS\"\nID=steamos\nVERSION_ID=3.9.10\n"));
+  assert(steamos_keeps_awake("ID=\"steamos\"\nVERSION_ID=\"3.9\""));
+  assert(steamos_keeps_awake("ID=steamos\nVERSION_ID=3.10.3\n"));  // numeric, not textual
+  assert(!steamos_keeps_awake("ID=steamos\nVERSION_ID=3.8.28\n"));
+  assert(!steamos_keeps_awake("ID=arch\nVERSION_ID=20261201\n"));
+  assert(!steamos_keeps_awake("ID=steamos\n"));
+  assert(!steamos_keeps_awake(""));
+}
+
 // The heartbeat path must match scripts/idle-nudge.py::heartbeat_path.
 void test_keep_awake_heartbeat_path() {
   const char* const prev = std::getenv("XDG_DATA_HOME");
@@ -462,6 +473,7 @@ DECKBACK_TEST_MAIN(player) {
   test_keep_awake_silent_when_state_unknown();
   test_keep_awake_not_probed_while_idle();
   test_decide_keep_awake();
+  test_steamos_keeps_awake();
   test_keep_awake_heartbeat_path();
   std::puts("player_test: ok");
   return 0;

@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <format>
+#include <sstream>
 
 #include "fileio.hpp"
 #include "log.hpp"
@@ -10,6 +11,7 @@
 #include "overlay.hpp"
 #include "platform.hpp"
 #include "scripts.hpp"
+#include "updateprompt.hpp"  // compare_versions
 
 namespace deckback {
 namespace {
@@ -52,7 +54,23 @@ UnitState decide_keep_awake(std::optional<long> age_ms, long stale_ms) {
   return *age_ms <= stale_ms ? UnitState::Active : UnitState::Inactive;
 }
 
+bool steamos_keeps_awake(std::string_view os_release) {
+  const auto field = [os_release](std::string_view key) -> std::string {
+    std::istringstream lines{std::string(os_release)};
+    for (std::string line; std::getline(lines, line);) {
+      if (!line.starts_with(key)) continue;
+      std::string value = line.substr(key.size());
+      std::erase(value, '"');
+      return value;
+    }
+    return {};
+  };
+  return field("ID=") == "steamos" && compare_versions(field("VERSION_ID="), "3.9") >= 0;
+}
+
 UnitState keep_awake_state() {
+  // The host's os-release, as Flatpak exposes it.
+  if (steamos_keeps_awake(read_file("/run/host/os-release").value_or(""))) return UnitState::Active;
   const std::string path = keep_awake_heartbeat_path();
   if (path.empty()) return UnitState::Unknown;
   return decide_keep_awake(file_age_ms(path));
