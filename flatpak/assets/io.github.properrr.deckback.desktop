@@ -2,9 +2,9 @@
 Type=Application
 Name=Deckback
 GenericName=TV Video Player
-Comment=Living-room video client for Steam Deck, Game Mode native
+Comment=Watch videos with your Steam Deck controls in Game Mode
 Exec=deckback
 Icon=io.github.properrr.deckback
 Terminal=false
 Categories=AudioVideo;Video;Player;
-Keywords=tv;video;leanback;couch;
+Keywords=tv;video;leanback;couch;controller;steam deck;game mode;

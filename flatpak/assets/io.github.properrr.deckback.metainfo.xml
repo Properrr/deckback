@@ -2,9 +2,9 @@
 <component type="desktop-application">
   <id>io.github.properrr.deckback</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>Apache-2.0</project_license>
   <name>Deckback</name>
-  <summary>Living-room video client for Steam Deck, Game Mode native</summary>
+  <summary>Watch videos with your Steam Deck controls in Game Mode</summary>
   <description>
     <p>
       Deckback is an unofficial native TV-interface video client for the Steam Deck. It runs the
@@ -54,20 +54,20 @@
     <keyword>game mode</keyword>
   </keywords>
   <branding>
-    <color type="primary" scheme_preference="light">#38b2ac</color>
-    <color type="primary" scheme_preference="dark">#15171c</color>
+    <color type="primary" scheme_preference="light">#08786e</color>
+    <color type="primary" scheme_preference="dark">#081426</color>
   </branding>
   <screenshots>
     <screenshot type="default">
-      <caption>The living-room home screen, driven entirely by the controller</caption>
+      <caption>Illustrated home screen with featured and recently watched videos</caption>
       <image>https://raw.githubusercontent.com/properrr/deckback/main/flatpak/assets/screenshots/01-home.png</image>
     </screenshot>
     <screenshot>
-      <caption>On-screen controller map — every button remapped at the launcher</caption>
+      <caption>Controller guide for navigation, playback, captions and settings</caption>
       <image>https://raw.githubusercontent.com/properrr/deckback/main/flatpak/assets/screenshots/02-controls.png</image>
     </screenshot>
     <screenshot>
-      <caption>Built for Game Mode: hardware decode, sleep and resume, controller input</caption>
+      <caption>Game Mode features including hardware decoding, sleep and resume, and captions</caption>
       <image>https://raw.githubusercontent.com/properrr/deckback/main/flatpak/assets/screenshots/03-features.png</image>
     </screenshot>
   </screenshots>

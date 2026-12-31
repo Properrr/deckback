@@ -5,18 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deckback — living-room video for the Steam Deck</title>
 <meta name="description" content="Unofficial native YouTube-TV-interface client for the Steam Deck, Game Mode. Install via Flatpak.">
+<link rel="icon" href="icon.png" type="image/png">
+<meta name="theme-color" content="#081426">
 <style>
-  :root{--bg:#0e1013;--bg2:#161a22;--card:#1b1f27;--line:#2b323d;--fg:#eef1f5;--mut:#9aa3b1;--acc:#4fd1c5;--acc2:#38b2ac}
+  :root{--bg:#081426;--card:#132944;--line:#34516d;--fg:#f5fbff;--mut:#b4c8de;--acc:#77ffdc;--acc2:#09d4c1}
   *{box-sizing:border-box}
-  body{margin:0;background:linear-gradient(180deg,#12151c,#0a0c11);color:var(--fg);
+  body{margin:0;background:var(--bg);color:var(--fg);
     font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif}
   a{color:var(--acc)}
   .wrap{max-width:860px;margin:0 auto;padding:0 20px}
   header{text-align:center;padding:56px 20px 12px}
-  header img{max-width:100%;width:720px;height:auto}
+  header img{max-width:100%;width:820px;height:auto;border-radius:16px}
   .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px}
   .badge{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
-  .shot{display:block;width:100%;border-radius:14px;border:1px solid var(--line);margin:22px 0}
+  .gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .gallery img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
+  .gallery a:first-child{grid-column:1/-1}
+  a:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+  @media(max-width:640px){.gallery{grid-template-columns:1fr}}
   h2{font-size:22px;margin:40px 0 12px;border-left:4px solid var(--acc);padding-left:12px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
   .cta{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));
@@ -26,7 +32,7 @@
   pre{background:#0c0e11;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px}
   ol{padding-left:22px} ol li{margin:6px 0}
   .mut{color:var(--mut)}
-  footer{color:#5b6472;font-size:13px;text-align:center;padding:40px 20px 60px;line-height:1.7}
+  footer{color:var(--mut);font-size:13px;text-align:center;padding:40px 20px 60px;line-height:1.7}
   .note{border-left:3px solid var(--acc2);background:#111b1a;border-radius:0 10px 10px 0;padding:10px 16px;color:#bfe7e2}
 </style>
 </head>
@@ -47,7 +53,12 @@
     controller-native, hardware-decoded, with clean sleep/resume.
   </p>
 
-  <img class="shot" src="screenshots/01-home.png" alt="Deckback home screen">
+  <div class="gallery">
+    <a href="screenshots/01-home.png"><img src="screenshots/01-home.png" width="1280" height="800" alt="Illustrated home screen with a featured video and Continue watching row"></a>
+    <a href="screenshots/02-controls.png"><img src="screenshots/02-controls.png" width="1280" height="800" alt="Steam Deck controller guide"></a>
+    <a href="screenshots/03-features.png"><img src="screenshots/03-features.png" width="1280" height="800" alt="Game Mode features including hardware decoding, sleep and resume, and captions"></a>
+  </div>
+  <p class="mut">These illustrations show how Deckback works. Select an image to enlarge it.</p>
 
   <h2>Install on your Steam Deck</h2>
 

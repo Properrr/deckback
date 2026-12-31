@@ -1,23 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#23262e"/>
-      <stop offset="1" stop-color="#15171c"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4fd1c5"/>
-      <stop offset="1" stop-color="#38b2ac"/>
-    </linearGradient>
-  </defs>
-  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
-  <rect x="8.5" y="8.5" width="239" height="239" rx="51.5" fill="none" stroke="#3a3f4b" stroke-width="1"/>
-  <!-- screen -->
-  <rect x="52" y="66" width="152" height="98" rx="14" fill="#0e1013"/>
-  <rect x="52.5" y="66.5" width="151" height="97" rx="13.5" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.9"/>
-  <!-- play triangle -->
-  <path d="M114 96 L152 115 L114 134 Z" fill="url(#accent)"/>
-  <!-- stand -->
-  <rect x="120" y="164" width="16" height="18" fill="#3a3f4b"/>
-  <rect x="96" y="182" width="64" height="12" rx="6" fill="#4a505e"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" font-family="DejaVu Sans, sans-serif">
+<defs>
+<linearGradient id="jade" x2="0" y2="1"><stop stop-color="#b2ffe0"/><stop offset="1" stop-color="#09d4c1"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#08142e"/><stop offset="1" stop-color="#3963a1"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#269baa"/><stop offset="1" stop-color="#08142e"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff4af"/><stop offset="1" stop-color="#ff7872"/></linearGradient>
+</defs>
+<rect x="6" y="6" width="244" height="244" rx="58" fill="#47617b"/><rect x="9" y="9" width="238" height="238" rx="55" fill="#081426"/><g transform="translate(24 24) scale(1.04)">
+  <path fill="url(#jade)" d="M53 10H110A90 90 0 0 1 110 190H22Q10 190 12 178L19 143H58A11 11 0 0 0 58 121H11A11 11 0 0 1 11 99H63A11 11 0 0 0 63 77H31L41 21Q43 10 53 10Z"/>
+  <path fill="#081426" d="M97 61Q97 52 105 57L164 94Q173 100 164 106L105 143Q97 148 97 139Z"/>
+</g>
 </svg>

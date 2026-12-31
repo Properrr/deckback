@@ -4,7 +4,7 @@ Branch=master
 Title=Deckback
 Url=https://properrr.github.io/deckback/repo/
 Homepage=https://github.com/properrr/deckback
-Comment=Unofficial living-room video client for the Steam Deck (Game Mode)
+Comment=Watch videos with your Steam Deck controls in Game Mode
 IsRuntime=false
 # Name the remote the same as install.sh does, so either install path updates from one remote.
 SuggestRemoteName=deckback

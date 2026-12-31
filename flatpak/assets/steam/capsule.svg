@@ -1,38 +1,157 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Steam library PORTRAIT capsule (grid). 600x900. Rendered to steam/capsule.png and installed to
-     userdata/<id>/config/grid/<appid>p.png by scripts/steam-artwork.py. On-brand, neutral. -->
-<svg width="600" height="900" viewBox="0 0 600 900" xmlns="http://www.w3.org/2000/svg" font-family="'DejaVu Sans','Noto Sans',sans-serif">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#232734"/><stop offset="0.55" stop-color="#161a22"/><stop offset="1" stop-color="#0b0d12"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5fe0d4"/><stop offset="1" stop-color="#38b2ac"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.34" r="0.5">
-      <stop offset="0" stop-color="#2f6d68" stop-opacity="0.55"/><stop offset="1" stop-color="#2f6d68" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="600" height="900" fill="url(#bg)"/>
-  <rect width="600" height="900" fill="url(#glow)"/>
-
-  <!-- logo mark -->
-  <g transform="translate(300,300)">
-    <rect x="-120" y="-120" width="240" height="240" rx="52" fill="#23262e" stroke="#3a3f4b" stroke-width="2"/>
-    <rect x="-76" y="-62" width="152" height="98" rx="14" fill="#0e1013"/>
-    <rect x="-75.5" y="-61.5" width="151" height="97" rx="13.5" fill="none" stroke="url(#accent)" stroke-width="3.5" opacity="0.92"/>
-    <path d="M-38 -32 L34 -13 L-38 6 Z" fill="url(#accent)"/>
-    <rect x="-8" y="36" width="16" height="18" fill="#3a3f4b"/>
-    <rect x="-32" y="54" width="64" height="12" rx="6" fill="#4a505e"/>
-  </g>
-
-  <!-- wordmark -->
-  <text x="300" y="560" font-size="88" font-weight="800" fill="#f2f5f8" text-anchor="middle" letter-spacing="1">Deckback</text>
-  <rect x="240" y="600" width="120" height="5" rx="2.5" fill="url(#accent)"/>
-  <text x="300" y="662" font-size="30" fill="#9aa3b1" text-anchor="middle">Living-room video</text>
-  <text x="300" y="704" font-size="30" fill="#9aa3b1" text-anchor="middle">for Steam Deck</text>
-
-  <!-- footer chip -->
-  <rect x="196" y="806" width="208" height="46" rx="23" fill="#141821" stroke="#2c3644"/>
-  <text x="300" y="836" font-size="22" fill="#6bd6cc" text-anchor="middle" letter-spacing="2">GAME MODE</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" font-family="DejaVu Sans, sans-serif">
+<defs>
+<linearGradient id="jade" x2="0" y2="1"><stop stop-color="#b2ffe0"/><stop offset="1" stop-color="#09d4c1"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#08142e"/><stop offset="1" stop-color="#3963a1"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#269baa"/><stop offset="1" stop-color="#08142e"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff4af"/><stop offset="1" stop-color="#ff7872"/></linearGradient>
+</defs>
+<svg width="600" height="900" overflow="hidden">
+<rect x="0" y="0" width="600" height="682" rx="0" fill="url(#sky)"/>
+<circle cx="47" cy="17" r="1.5" fill="#bfecff"/>
+<circle cx="364" cy="30" r="0.8" fill="#bfecff"/>
+<circle cx="81" cy="69" r="0.8" fill="#bfecff"/>
+<circle cx="398" cy="134" r="1.5" fill="#bfecff"/>
+<circle cx="115" cy="225" r="0.8" fill="#bfecff"/>
+<circle cx="432" cy="342" r="0.8" fill="#bfecff"/>
+<circle cx="149" cy="485" r="1.5" fill="#bfecff"/>
+<circle cx="466" cy="654" r="0.8" fill="#bfecff"/>
+<circle cx="183" cy="167" r="0.8" fill="#bfecff"/>
+<circle cx="500" cy="388" r="1.5" fill="#bfecff"/>
+<circle cx="217" cy="635" r="0.8" fill="#bfecff"/>
+<circle cx="534" cy="226" r="0.8" fill="#bfecff"/>
+<circle cx="251" cy="525" r="1.5" fill="#bfecff"/>
+<circle cx="568" cy="168" r="0.8" fill="#bfecff"/>
+<circle cx="285" cy="519" r="0.8" fill="#bfecff"/>
+<circle cx="2" cy="214" r="1.5" fill="#bfecff"/>
+<circle cx="319" cy="617" r="0.8" fill="#bfecff"/>
+<circle cx="36" cy="364" r="0.8" fill="#bfecff"/>
+<circle cx="353" cy="137" r="1.5" fill="#bfecff"/>
+<circle cx="70" cy="618" r="0.8" fill="#bfecff"/>
+<circle cx="387" cy="443" r="0.8" fill="#bfecff"/>
+<circle cx="104" cy="294" r="1.5" fill="#bfecff"/>
+<circle cx="421" cy="171" r="0.8" fill="#bfecff"/>
+<circle cx="138" cy="74" r="0.8" fill="#bfecff"/>
+<circle cx="455" cy="3" r="1.5" fill="#bfecff"/>
+<circle cx="172" cy="640" r="0.8" fill="#bfecff"/>
+<circle cx="489" cy="621" r="0.8" fill="#bfecff"/>
+<circle cx="206" cy="628" r="1.5" fill="#bfecff"/>
+<circle cx="523" cy="661" r="0.8" fill="#bfecff"/>
+<circle cx="240" cy="38" r="0.8" fill="#bfecff"/>
+<circle cx="557" cy="123" r="1.5" fill="#bfecff"/>
+<circle cx="274" cy="234" r="0.8" fill="#bfecff"/>
+<circle cx="591" cy="371" r="0.8" fill="#bfecff"/>
+<circle cx="308" cy="534" r="1.5" fill="#bfecff"/>
+<circle cx="25" cy="41" r="0.8" fill="#bfecff"/>
+<circle cx="342" cy="256" r="0.8" fill="#bfecff"/>
+<circle cx="59" cy="497" r="1.5" fill="#bfecff"/>
+<circle cx="376" cy="82" r="0.8" fill="#bfecff"/>
+<circle cx="93" cy="375" r="0.8" fill="#bfecff"/>
+<circle cx="410" cy="12" r="1.5" fill="#bfecff"/>
+<circle cx="127" cy="357" r="0.8" fill="#bfecff"/>
+<circle cx="444" cy="46" r="0.8" fill="#bfecff"/>
+<circle cx="161" cy="443" r="1.5" fill="#bfecff"/>
+<circle cx="478" cy="184" r="0.8" fill="#bfecff"/>
+<circle cx="195" cy="633" r="0.8" fill="#bfecff"/>
+<circle cx="512" cy="426" r="1.5" fill="#bfecff"/>
+<circle cx="229" cy="245" r="0.8" fill="#bfecff"/>
+<circle cx="546" cy="90" r="0.8" fill="#bfecff"/>
+<circle cx="263" cy="643" r="1.5" fill="#bfecff"/>
+<circle cx="580" cy="540" r="0.8" fill="#bfecff"/>
+<circle cx="297" cy="463" r="0.8" fill="#bfecff"/>
+<circle cx="14" cy="412" r="1.5" fill="#bfecff"/>
+<circle cx="331" cy="387" r="0.8" fill="#bfecff"/>
+<circle cx="48" cy="388" r="0.8" fill="#bfecff"/>
+<circle cx="365" cy="415" r="1.5" fill="#bfecff"/>
+<circle cx="82" cy="468" r="0.8" fill="#bfecff"/>
+<circle cx="399" cy="547" r="0.8" fill="#bfecff"/>
+<circle cx="116" cy="652" r="1.5" fill="#bfecff"/>
+<circle cx="433" cy="101" r="0.8" fill="#bfecff"/>
+<circle cx="150" cy="258" r="0.8" fill="#bfecff"/>
+<circle cx="467" cy="441" r="1.5" fill="#bfecff"/>
+<circle cx="184" cy="650" r="0.8" fill="#bfecff"/>
+<circle cx="501" cy="203" r="0.8" fill="#bfecff"/>
+<circle cx="218" cy="464" r="1.5" fill="#bfecff"/>
+<circle cx="535" cy="69" r="0.8" fill="#bfecff"/>
+<circle cx="252" cy="382" r="0.8" fill="#bfecff"/>
+<circle cx="569" cy="39" r="1.5" fill="#bfecff"/>
+<circle cx="286" cy="404" r="0.8" fill="#bfecff"/>
+<circle cx="3" cy="113" r="0.8" fill="#bfecff"/>
+<circle cx="320" cy="530" r="1.5" fill="#bfecff"/>
+<circle cx="37" cy="291" r="0.8" fill="#bfecff"/>
+<circle cx="354" cy="78" r="0.8" fill="#bfecff"/>
+<circle cx="71" cy="573" r="1.5" fill="#bfecff"/>
+<circle cx="388" cy="412" r="0.8" fill="#bfecff"/>
+<circle cx="105" cy="277" r="0.8" fill="#bfecff"/>
+<circle cx="422" cy="168" r="1.5" fill="#bfecff"/>
+<circle cx="139" cy="85" r="0.8" fill="#bfecff"/>
+<circle cx="456" cy="28" r="0.8" fill="#bfecff"/>
+<circle cx="173" cy="679" r="1.5" fill="#bfecff"/>
+<circle cx="490" cy="674" r="0.8" fill="#bfecff"/>
+<circle cx="207" cy="13" r="0.8" fill="#bfecff"/>
+<circle cx="524" cy="60" r="1.5" fill="#bfecff"/>
+<circle cx="241" cy="133" r="0.8" fill="#bfecff"/>
+<circle cx="558" cy="232" r="0.8" fill="#bfecff"/>
+<circle cx="275" cy="357" r="1.5" fill="#bfecff"/>
+<circle cx="592" cy="508" r="0.8" fill="#bfecff"/>
+<circle cx="309" cy="3" r="0.8" fill="#bfecff"/>
+<circle cx="26" cy="206" r="1.5" fill="#bfecff"/>
+<circle cx="343" cy="435" r="0.8" fill="#bfecff"/>
+<circle cx="60" cy="8" r="0.8" fill="#bfecff"/>
+<circle cx="377" cy="289" r="1.5" fill="#bfecff"/>
+<circle cx="94" cy="596" r="0.8" fill="#bfecff"/>
+<circle cx="411" cy="247" r="0.8" fill="#bfecff"/>
+<circle cx="128" cy="606" r="1.5" fill="#bfecff"/>
+<circle cx="445" cy="309" r="0.8" fill="#bfecff"/>
+<circle cx="162" cy="38" r="0.8" fill="#bfecff"/>
+<circle cx="479" cy="475" r="1.5" fill="#bfecff"/>
+<circle cx="196" cy="256" r="0.8" fill="#bfecff"/>
+<circle cx="513" cy="63" r="0.8" fill="#bfecff"/>
+<circle cx="230" cy="578" r="1.5" fill="#bfecff"/>
+<circle cx="547" cy="437" r="0.8" fill="#bfecff"/>
+<circle cx="264" cy="322" r="0.8" fill="#bfecff"/>
+<circle cx="581" cy="233" r="1.5" fill="#bfecff"/>
+<circle cx="298" cy="170" r="0.8" fill="#bfecff"/>
+<circle cx="15" cy="133" r="0.8" fill="#bfecff"/>
+<circle cx="332" cy="122" r="1.5" fill="#bfecff"/>
+<circle cx="49" cy="137" r="0.8" fill="#bfecff"/>
+<g transform="translate(300 682) scale(1.17)">
+<circle cy="-80" r="144" fill="url(#sun)"/>
+<path fill="#32638a" d="M-3000 0V-110L-680 -95 -455 -152 -300 -72 -190 -94 -64 -18 52 -45 115 -98 154 -82 290 -170 500 -70 3000 -140V0Z"/>
+<path fill="#17395d" d="M-3000 0V-180L-620 -184 -480 -86 -339 -123 -132 -28 -32 0 121 -18 270 -106 345 -87 500 -218 3000 -80V0Z"/>
+<path fill="url(#sea)" d="M-3000 0H3000V500H-3000Z"/>
+<rect x="-85" y="0" width="170" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-85" y="6" width="165" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-77" y="12" width="160" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-80" y="18" width="155" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-83" y="24" width="150" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-66" y="30" width="145" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-76" y="36" width="140" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-81" y="42" width="135" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-53" y="48" width="130" height="4" rx="2" fill="#57cecb"/>
+<rect x="-73" y="54" width="125" height="4" rx="2" fill="#57cecb"/>
+<rect x="-77" y="60" width="120" height="4" rx="2" fill="#57cecb"/>
+<rect x="-41" y="66" width="115" height="4" rx="2" fill="#57cecb"/>
+<rect x="-72" y="72" width="110" height="4" rx="2" fill="#57cecb"/>
+<rect x="-73" y="78" width="105" height="4" rx="2" fill="#57cecb"/>
+<rect x="-29" y="84" width="100" height="4" rx="2" fill="#57cecb"/>
+<rect x="-71" y="90" width="95" height="4" rx="2" fill="#57cecb"/>
+<rect x="-66" y="96" width="90" height="4" rx="2" fill="#57cecb"/>
+<rect x="-17" y="102" width="85" height="4" rx="2" fill="#57cecb"/>
+<rect x="-72" y="108" width="80" height="4" rx="2" fill="#57cecb"/>
+<rect x="-59" y="114" width="75" height="4" rx="2" fill="#57cecb"/>
+<rect x="-6" y="120" width="70" height="4" rx="2" fill="#57cecb"/>
+<rect x="-73" y="126" width="65" height="4" rx="2" fill="#57cecb"/>
+<rect x="-50" y="132" width="60" height="4" rx="2" fill="#57cecb"/>
+<rect x="4" y="138" width="55" height="4" rx="2" fill="#57cecb"/>
+<rect x="-75" y="144" width="50" height="4" rx="2" fill="#57cecb"/>
+<rect x="-39" y="150" width="45" height="4" rx="2" fill="#57cecb"/>
+<rect x="13" y="156" width="40" height="4" rx="2" fill="#57cecb"/>
+<rect x="-77" y="162" width="35" height="4" rx="2" fill="#57cecb"/>
+<rect x="-28" y="168" width="30" height="4" rx="2" fill="#57cecb"/>
+<rect x="21" y="174" width="25" height="4" rx="2" fill="#57cecb"/>
+<path fill="#081426" d="M-3000 -300L-810 -208 -660 -132 -525 -106 -385 -40 -290 -31 -199 4 -470 26 -300 56 -130 80 -350 119 -104 177 161 113 315 98 200 72 434 24 114 8 252 -24 382 -98 600 -150 3000 -300V2000H-3000Z"/>
+</g></svg><g transform="translate(199 70) scale(1.01)">
+  <path fill="url(#jade)" d="M53 10H110A90 90 0 0 1 110 190H22Q10 190 12 178L19 143H58A11 11 0 0 0 58 121H11A11 11 0 0 1 11 99H63A11 11 0 0 0 63 77H31L41 21Q43 10 53 10Z"/>
+  <path fill="#081426" d="M97 61Q97 52 105 57L164 94Q173 100 164 106L105 143Q97 148 97 139Z"/>
+</g><g letter-spacing="-5.06"><text x="300" y="370" font-size="92" font-weight="700" fill="#f5fbff" text-anchor="middle">Deckback</text></g>
 </svg>
