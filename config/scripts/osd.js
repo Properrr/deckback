@@ -780,9 +780,6 @@
     return 'closed';
   }
   if (op === 'state') return live ? S.state() : 'detached';
-  if (op === 'cmd') {
-    if (live) return S.exec(p.cmd);
-    return (window.__dbKeep && window.__dbKeep.indexOf(S.root) !== -1) ? 'consumed' : 'gone';
-  }
+  if (op === 'cmd' && live) return S.exec(p.cmd);
   return 'gone';
 })

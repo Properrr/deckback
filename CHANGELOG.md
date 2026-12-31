@@ -24,7 +24,7 @@ minor versions may include breaking changes.
   notes can no longer stop Settings from opening.
 - Closing Deckback no longer hangs if the player stops responding.
 - The installer adds Deckback to the library of every Steam account on the Deck. It used to pick one,
-  sometimes the wrong one.
+  sometimes the wrong one. A damaged library file of one account no longer stops the others.
 - The audio helper now works when the Deck's language is not English.
 - The support report finds the log when it is kept in a custom folder, and the log now includes
   problems found in the settings files at startup.

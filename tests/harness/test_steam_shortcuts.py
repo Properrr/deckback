@@ -137,6 +137,31 @@ class AddForEveryUser(unittest.TestCase):
             self.assertIn(os.sep + user + os.sep, ss._entry_field(entries[0], "icon"))
         self.assertFalse(os.path.exists(self.vdf("0")))
 
+    def test_an_unreadable_file_is_left_alone_and_does_not_stop_the_other_users(self):
+        self.users("100", "200", "300")
+        damaged = {"100": b"", "300": b"\x00shortcuts\x00\x01trunc"}
+        for user, data in damaged.items():
+            with open(self.vdf(user), "wb") as f:
+                f.write(data)
+        assets = os.path.join(self.tmp.name, "assets")
+        os.makedirs(assets)
+        with open(os.path.join(assets, "icon.png"), "wb") as f:
+            f.write(b"png")
+        self.assertEqual(ss.cmd_add(_add_args("")), 0)
+        self.assertEqual(ss.cmd_art(argparse.Namespace(vdf="", assets=assets, appname="Deckback")), 0)
+        self.assertEqual(len(_matching(self.vdf("200"))), 1)
+        self.assertEqual(ss.cmd_remove(argparse.Namespace(vdf="", appname="Deckback", keep_last=False,
+                                                          force=True)), 0)
+        self.assertEqual(_matching(self.vdf("200")), [])
+        for user, data in damaged.items():
+            with open(self.vdf(user), "rb") as f:
+                self.assertEqual(f.read(), data)
+
+    def test_only_unreadable_files_is_a_failure(self):
+        self.users("100")
+        open(self.vdf("100"), "wb").close()
+        self.assertEqual(ss.cmd_add(_add_args("")), 3)
+
     def test_no_signed_in_user_is_an_environment_failure(self):
         self.users("0")
         self.assertEqual(ss.cmd_add(_add_args("")), 3)

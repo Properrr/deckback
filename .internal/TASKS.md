@@ -466,6 +466,13 @@ Leanback's Settings screen. Every Tier 1/2 item that starts must trace back to a
 
 ## Follow-ups from 2026-11-04
 
+- [ ] **SteamOS 3.9 re-check** (`durable/feature-landscape.md` §9.3): on a Deck running 3.9.x, stop
+      `deckback-idle-nudge`, set the dim timer to 1 minute and play a video for 5. If the screen stays
+      lit, Steam honours our inhibitor and the helper can be retired. Then `just touch-probe`, the
+      trackpad check, and a fresh `capture-deck-baseline.sh`.
+- [ ] **Engine bump within 27.lts** (`DEPS.pin` is 2026-07-10). `27.lts.30` (`bfcce9d9`, 2026-12-10) is
+      still M138 and carries V8 13.8.258.31 → .54 (memory-safety fixes), Skia and ANGLE m138 HEAD. Both
+      patches apply to it cleanly; not built. ANGLE changed, so the decode PIXEL gate must pass again.
 - [ ] **`--data-path` is dead on M138** (`milestones/m138.md`). The real profile is
       `config/content_shell`, and `deckback/profile` is a stale copy. Switching to `--user-data-dir`
       needs a migration first, or it signs users out. Until then

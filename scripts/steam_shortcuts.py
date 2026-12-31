@@ -62,6 +62,15 @@ def load_shortcuts(path):
     return root_key, items
 
 
+def load_or_skip(path):
+    """load_shortcuts(), or None with a message for a damaged file, so one user's cannot stop the rest."""
+    try:
+        return load_shortcuts(path)
+    except (OSError, ValueError, IndexError) as e:
+        print(f"{path}: cannot read it, left alone ({e})", file=sys.stderr)
+        return None
+
+
 def _write_map(out, items):
     for tag, key, val in items:
         out.append(tag)
@@ -170,7 +179,10 @@ def cmd_remove(args):
         print("no shortcuts.vdf found", file=sys.stderr); return 3
     total = 0
     for vdf in vdfs:
-        root_key, items = load_shortcuts(vdf)
+        loaded = load_or_skip(vdf)
+        if loaded is None:
+            continue
+        root_key, items = loaded
         # index of the last matching entry, so --keep-last can retain exactly one (the newest add)
         match_idx = [i for i, (_t, _k, e) in enumerate(items) if _matches(e, args.appname)]
         keep = match_idx[-1] if (args.keep_last and match_idx) else None
@@ -217,7 +229,10 @@ def cmd_art(args):
     }
     installed = 0
     for vdf in vdfs:
-        root_key, items = load_shortcuts(vdf)
+        loaded = load_or_skip(vdf)
+        if loaded is None:
+            continue
+        _root_key, items = loaded
         grid = os.path.join(os.path.dirname(vdf), "grid")
         os.makedirs(grid, exist_ok=True)
         for tag, key, entry in items:
@@ -279,18 +294,21 @@ def cmd_add(args):
     if not paths:
         print("no Steam user found: sign in to Steam first", file=sys.stderr)
         return 3
-    for path in paths:
-        _add_to(path, args)
-    return 0
+    added = [_add_to(path, args) for path in paths]
+    return 0 if any(added) else 3
 
 
 def _add_to(path, args):
+    """False when the file there cannot be read."""
     created = not os.path.isfile(path)
     if created:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         root_key, items = "shortcuts", []
     else:
-        root_key, items = load_shortcuts(path)
+        loaded = load_or_skip(path)
+        if loaded is None:
+            return False
+        root_key, items = loaded
     appid = grid_id(args.exe, args.appname)
     icon = args.icon or grid_icon_path(path, appid)
     entry = _new_shortcut_entry(appid, args.appname, args.exe, args.start_dir, icon,
@@ -304,6 +322,7 @@ def _add_to(path, args):
     dump_shortcuts(path, root_key, reindexed)
     print(f"{path}: added '{args.appname}' (appid {appid}) exe={args.exe!r} opts={args.launch_options!r}"
           + ("" if created else f" (backup: {path}.deckback.bak)"))
+    return True
 
 
 # ---------------------------------------------------------------------------------------------

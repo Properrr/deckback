@@ -21,8 +21,10 @@ function check(cond, msg) {
 function page(paused, hash) {
   const video = {
     paused, currentTime: 12, plays: 0,
+    onPlay: null,
+    addEventListener(type, fn) { this.onPlay = fn; },
     pause() { this.paused = true; },
-    play() { this.paused = false; this.plays++; },
+    play() { this.paused = false; this.plays++; if (this.onPlay) this.onPlay(); },
   };
   global.window = {};
   global.location = { hash: hash || '#/watch?v=x' };
@@ -51,6 +53,15 @@ const resume = () => eval(PLAY)({});
   suspend();
   global.location.hash = '#/';
   check(resume() === false && v.plays === 0, 'nothing plays off the watch route');
+}
+
+{
+  const v = page(false);
+  suspend();
+  v.play();  // the viewer resumes before our nudge arrives, or the nudge was lost
+  v.pause();
+  suspend();
+  check(resume() === true && v.paused, 'a video the viewer played and paused since stays paused');
 }
 
 if (failures) {
