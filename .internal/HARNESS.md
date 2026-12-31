@@ -44,8 +44,7 @@ Exit `2` = a check failed (the tree is wrong); `3` = a required tool/lib is miss
 `just hooks` once per clone** so the pre-push hook enforces it. **Local tool requirements:**
 clang-format (pinned **23.1.3**, `CLANG_FORMAT_VERSION` in `scripts/lib.sh`) always comes from a
 cached PyPI venv, locally and in CI; `shellcheck` is bootstrapped there when absent; the launcher
-build needs `cmake ninja g++ clang++` and `libsystemd-dev libcurl4-openssl-dev libpulse-dev
-libxcb1-dev`; the harness suite needs Python 3 + Pillow (`python3-pil`). And **`just release`
+build needs `cmake ninja g++ clang++` and `libsystemd-dev libcurl4-openssl-dev libxcb1-dev`; the harness suite needs Python 3 + Pillow (`python3-pil`). And **`just release`
 refuses to build unless the tagged commit is green in CI** (`FORCE=1` overrides).
 
 ---

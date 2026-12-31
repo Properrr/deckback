@@ -1,44 +1,70 @@
 #include "watchdog.hpp"
 
+#include <poll.h>
+#include <sys/eventfd.h>
 #include <sys/prctl.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include <atomic>
 #include <cerrno>
+#include <cstdint>
 #include <cstring>
-#include <ctime>
 #include <format>
 #include <vector>
 
 #include "config.hpp"
 #include "log.hpp"
+#include "util.hpp"
 
 namespace deckback {
 namespace {
 
 std::atomic<bool> g_shutdown{false};
 std::atomic<pid_t> g_child{-1};
-
-// Monotonic seconds, immune to wall-clock jumps.
-long mono_seconds() {
-  timespec ts{};
-  clock_gettime(CLOCK_MONOTONIC, &ts);
-  return ts.tv_sec;
-}
+std::atomic<int> g_wake{-1};  // eventfd: a shutdown request wakes the supervise loop
 
 }  // namespace
 
-Watchdog::Watchdog(std::string cobalt_bin, std::vector<std::string> args, const Config& cfg)
+Watchdog::Watchdog(std::string cobalt_bin, std::vector<std::string> args, const Config& cfg,
+                   int kill_grace_ms)
     : cobalt_bin_(std::move(cobalt_bin)),
       args_(std::move(args)),
       restart_on_crash_(cfg.watchdog_restart_on_crash),
-      max_restarts_per_minute_(cfg.watchdog_max_restarts_per_minute) {}
+      max_restarts_per_minute_(cfg.watchdog_max_restarts_per_minute),
+      kill_grace_ms_(kill_grace_ms) {}
 
 void Watchdog::request_shutdown() {
   g_shutdown.store(true);
   pid_t c = g_child.load();
   if (c > 0) kill(c, SIGTERM);
+  if (const int fd = g_wake.load(); fd >= 0) {
+    const std::uint64_t one = 1;
+    [[maybe_unused]] const ssize_t n = write(fd, &one, sizeof one);
+  }
+}
+
+int Watchdog::wait_for_exit(int pid) {
+  // The raw syscall: glibc's pidfd_open header does not link from C++ in every version.
+  const int pidfd = static_cast<int>(syscall(SYS_pidfd_open, pid, 0));
+  if (pidfd >= 0) {
+    pollfd fds[2] = {{pidfd, POLLIN, 0}, {g_wake.load(), POLLIN, 0}};
+    bool exited = false;
+    while (!exited && !g_shutdown.load()) exited = poll(fds, 2, -1) > 0 && fds[0].revents != 0;
+    const long deadline = mono_ms() + kill_grace_ms_;
+    for (long left = kill_grace_ms_; !exited && left > 0; left = deadline - mono_ms())
+      exited = poll(fds, 1, static_cast<int>(left)) > 0;
+    if (!exited) {
+      warn("watchdog: cobalt ignored the shutdown request — killing it");
+      kill(pid, SIGKILL);
+    }
+    close(pidfd);
+  }
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0 && errno == EINTR) { /* retry across signals */
+  }
+  return status;
 }
 
 int Watchdog::run() {
@@ -47,7 +73,9 @@ int Watchdog::run() {
   for (auto& a : args_) argv.push_back(a.data());
   argv.push_back(nullptr);
 
-  long window_start = mono_seconds();
+  if (g_wake.load() < 0) g_wake.store(eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK));
+
+  long window_start = mono_ms();
   int restarts_in_window = 0;
 
   const pid_t launcher = getpid();
@@ -78,9 +106,7 @@ int Watchdog::run() {
     if (g_shutdown.load()) kill(pid, SIGTERM);
     info(std::format("watchdog: started cobalt pid={}", pid));
 
-    int status = 0;
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) { /* retry across signals */
-    }
+    const int status = wait_for_exit(pid);
     g_child.store(-1);
 
     // A requested shutdown (SIGTERM from us / Steam "Close game") is a success even though the
@@ -99,8 +125,8 @@ int Watchdog::run() {
       return 1;
     }
 
-    long now = mono_seconds();
-    if (now - window_start >= 60) {
+    const long now = mono_ms();
+    if (now - window_start >= 60'000) {
       window_start = now;
       restarts_in_window = 0;
     }

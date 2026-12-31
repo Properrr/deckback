@@ -11,7 +11,8 @@ status claim.
 - **Hardware coverage:** every hardware result is from the **OLED** unit. The LCD unit has run
   nothing except one self-update round-trip (`durable/self-update.md`).
 - **Verified on hardware (OLED):** gamepad input + hotplug, TV UA, VP9 **hardware** decode (M138,
-  pixel-clean) under AV1 steering, persistent profile, deep link, audio + host-side mute repair,
+  pixel-clean) under AV1 steering, persistent profile, deep link, audio + host-side mute repair (by the
+  old polling helper; the event-driven one has not run on a Deck),
   Game Mode launch, chapter seek, L3 conformance (45/46, same as the workstation), the OSD menu's
   L2 suite (`tests/deck/test_osd.py`, 8/8), and CDP-injected overlays (controls card, toast)
   rendering over real Leanback. Overlays need a Trusted Types policy: a bare `innerHTML` is a
@@ -97,7 +98,7 @@ shellcheck + the harness suite + clang-format + the launcher gcc/clang builds + 
 `just release` refuses to build unless the tagged commit's CI is green (`FORCE=1` overrides). Run
 `just hooks` once per clone — it is mandatory, not optional. clang-format is pinned to **23.1.3**
 (PyPI, `CLANG_FORMAT_VERSION` in `scripts/lib.sh`, used by preflight, `just fmt` and CI alike;
-other clang-format releases format differently); the launcher build needs `libxcb1-dev`/`libpulse-dev` to match CI. See
+other clang-format releases format differently); the launcher build needs `libxcb1-dev` to match CI. See
 `.internal/findings/durable/preflight-parity.md`.
 
 **Before claiming anything works, check `.internal/TEST-PLAN.md` §2.** Unit tests here prove pure
@@ -159,7 +160,7 @@ layer, not JS injection; the app depends on Google's tolerance of the TV UA (sta
   `buildtools/linux64/clang-format`.
 - **Out-of-tree (`launcher/`, tools):** **C++23**, must build cleanly on **both Clang ≥18 and
   GCC 14** (Flatpak SDK is GCC-based), `-Wall -Wextra -Werror`. Minimal deps only: libsystemd,
-  libcurl, libpulse, libxcb (evdev is read raw via `<linux/input.h>`). No Boost/Folly-class
+  libcurl, libxcb (evdev is read raw via `<linux/input.h>`). No Boost/Folly-class
   dependencies.
 
 ## Build & dev workflow

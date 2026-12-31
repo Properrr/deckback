@@ -86,7 +86,6 @@ find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
   pkg_check_modules(SYSTEMD IMPORTED_TARGET libsystemd)
   pkg_check_modules(CURL IMPORTED_TARGET libcurl)
-  pkg_check_modules(PULSE IMPORTED_TARGET libpulse)
   # libxcb sets gamescope's global touch mode (touchmode.cpp); without it that is a no-op.
   pkg_check_modules(XCB IMPORTED_TARGET xcb)
 endif()
@@ -127,7 +126,6 @@ add_library(deckback_core STATIC
   src/about.cpp
   src/touchmode.cpp
   src/netprobe.cpp
-  src/audio.cpp
   src/profile.cpp
 )
 # PUBLIC: dependents get the include dirs, the threads dep and the optional-backend defines for free.
@@ -138,10 +136,6 @@ if(SYSTEMD_FOUND)
 endif()
 if(CURL_FOUND)
   target_link_libraries(deckback_core PUBLIC PkgConfig::CURL)
-endif()
-if(PULSE_FOUND)
-  target_link_libraries(deckback_core PUBLIC PkgConfig::PULSE)
-  target_compile_definitions(deckback_core PUBLIC DECKBACK_HAVE_PULSE=1)
 endif()
 if(XCB_FOUND)
   target_link_libraries(deckback_core PUBLIC PkgConfig::XCB)
@@ -197,6 +191,10 @@ if(BUILD_TESTING)
     add_test(NAME js_toggle_captions
              COMMAND ${NODE_EXECUTABLE}
                      ${CMAKE_CURRENT_SOURCE_DIR}/../tests/js/toggle_captions.test.js)
+    # Pins that a wake resumes only what the suspend paused.
+    add_test(NAME js_player_resume
+             COMMAND ${NODE_EXECUTABLE}
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../tests/js/player_resume.test.js)
     # Drives the OSD Updates tab through a mock DOM.
     add_test(NAME js_osd_updates_nav
              COMMAND ${NODE_EXECUTABLE}

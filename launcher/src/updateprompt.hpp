@@ -104,19 +104,10 @@ UpdatesView updates_view(DeployPhase phase, std::string_view error_message, bool
 // closed — an open Updates panel already shows the same thing, patched in place. Pure.
 std::string deploy_toast(DeployPhase phase);
 
-// Which UI to surface for the available commit `remote_commit`, given the commits already recorded
-// as card-shown / dot-dismissed. show_card is the one-time auto card (first time this commit is
-// seen); show_dot is the passive indicator (suppressed only if the user ignored this exact commit).
-struct NotifyDecision {
-  bool show_card;
-  bool show_dot;
-};
-NotifyDecision decide_notification(std::string_view remote_commit,
-                                   std::string_view card_shown_commit,
-                                   std::string_view dot_dismissed_commit);
+// Whether to announce the available commit: unless the user ignored exactly this one. Pure.
+bool show_update_dot(std::string_view remote_commit, std::string_view ignored_commit);
 
-// Versioned state-file paths under the state dir.
-std::string update_card_marker_path(std::string_view state_dir);
+// Versioned state-file path under the state dir.
 std::string update_dot_marker_path(std::string_view state_dir);
 // Read the single trimmed line ("" if absent/unreadable) / write it (a read-only dir only warns).
 std::string read_update_marker(const std::string& path);

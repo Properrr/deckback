@@ -15,8 +15,8 @@ std::string app_needle(std::string_view url);
 
 // Startup CDP policy, applied once the UA is armed and before the first navigation.
 struct NavPolicy {
-  bool steer_av1 = true;      // inject the AV1->unsupported codec-steering script
-  bool mic_autogrant = true;  // Browser.grantPermissions(audioCapture) for the app origin
+  bool steer_av1 = true;       // inject the AV1->unsupported codec-steering script
+  bool mic_autogrant = false;  // Browser.grantPermissions(audioCapture) for the app origin
 
   // On a failed navigation, show our focusable Retry page instead of Chromium's interstitial and
   // retry with backoff. Empty `error_title`/`error_hint` mean "derive from the net:: error".

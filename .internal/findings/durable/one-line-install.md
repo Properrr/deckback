@@ -48,7 +48,7 @@ the five grid PNGs named after that same id. On next Steam start both the tile a
 ## Pieces
 
 1. **`steam_shortcuts.py add`** (L0-tested) — writes/replaces the Deckback shortcut in
-   `shortcuts.vdf` with `appid = grid_id(exe, appname)` (`Exe=/usr/bin/flatpak`,
+   every signed-in Steam user's `shortcuts.vdf` with `appid = grid_id(exe, appname)` (`Exe=/usr/bin/flatpak`,
    `LaunchOptions=run io.github.properrr.deckback`). Dedups prior Deckback entries, backs up once
    (`.deckback.bak`), writes atomically (temp + rename), refuses while Steam runs (`--force`
    overrides), and creates a fresh `shortcuts.vdf` under `userdata/<id>/config/` when none exists.

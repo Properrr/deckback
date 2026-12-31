@@ -3,7 +3,7 @@
 
 Runs ON the Deck, stdlib only (binary shortcuts.vdf parsed here).
 
-  * `add`     — write the shortcut with appid = crc32(exe+appname) | 0x80000000 and an `icon` field
+  * `add`     — write the shortcut, for each Steam user, with appid = crc32(exe+appname) | 0x80000000 and an `icon` field
                 naming the grid icon `art` installs (backup kept).
   * `remove`  — delete every matching shortcut (backup kept) and its grid artwork.
   * `art`     — install capsule/hero/logo/header/icon PNGs into userdata/<id>/config/grid/.
@@ -264,15 +264,10 @@ def _new_shortcut_entry(appid, appname, exe, start_dir, icon, launch_opts):
     ]
 
 
-def _fresh_shortcuts_vdf_path():
-    """A path to create shortcuts.vdf under when a Deck has never added a non-Steam game. Uses the
-    first existing Steam `userdata/<id>/config/` dir (Steam has run at least once)."""
-    for pat in (os.path.expanduser("~/.local/share/Steam/userdata/*/config"),
-                os.path.expanduser("~/.steam/steam/userdata/*/config")):
-        dirs = sorted(glob.glob(pat))
-        if dirs:
-            return os.path.join(dirs[0], "shortcuts.vdf")
-    return ""
+def _user_shortcuts_paths():
+    """The shortcuts.vdf of every Steam user. Steam only creates one with the first non-Steam game."""
+    return [os.path.join(steam, "userdata", user, "config", "shortcuts.vdf")
+            for steam in _steam_dirs("") for user in _steam_users(steam)]
 
 
 def cmd_add(args):
@@ -280,21 +275,22 @@ def cmd_add(args):
         print("Steam is running — close it first (edits are lost when Steam exits), or pass --force",
               file=sys.stderr)
         return 3
-    vdfs = _find_shortcuts_vdf(args.vdf)
-    created = False
-    if not vdfs:
-        path = args.vdf or _fresh_shortcuts_vdf_path()
-        if not path:
-            print("no Steam userdata found — has Steam ever run on this Deck?", file=sys.stderr)
-            return 3
+    paths = [args.vdf] if args.vdf else _user_shortcuts_paths()
+    if not paths:
+        print("no Steam user found: sign in to Steam first", file=sys.stderr)
+        return 3
+    for path in paths:
+        _add_to(path, args)
+    return 0
+
+
+def _add_to(path, args):
+    created = not os.path.isfile(path)
+    if created:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         root_key, items = "shortcuts", []
-        created = True
-        vdfs = [path]
     else:
-        root_key, items = load_shortcuts(vdfs[0])
-
-    path = vdfs[0]
+        root_key, items = load_shortcuts(path)
     appid = grid_id(args.exe, args.appname)
     icon = args.icon or grid_icon_path(path, appid)
     entry = _new_shortcut_entry(appid, args.appname, args.exe, args.start_dir, icon,
@@ -308,7 +304,6 @@ def cmd_add(args):
     dump_shortcuts(path, root_key, reindexed)
     print(f"{path}: added '{args.appname}' (appid {appid}) exe={args.exe!r} opts={args.launch_options!r}"
           + ("" if created else f" (backup: {path}.deckback.bak)"))
-    return 0
 
 
 # ---------------------------------------------------------------------------------------------
@@ -332,12 +327,16 @@ def _steam_dirs(explicit):
     return out
 
 
+def _steam_users(steam):
+    """The numeric ids of the users who have signed in; 0 is Steam's own placeholder."""
+    return sorted(os.path.basename(d) for d in glob.glob(os.path.join(steam, "userdata", "*"))
+                  if os.path.basename(d).isdigit() and os.path.basename(d) != "0")
+
+
 def _configset_paths(steam):
     """One configset per Steam user. Steam only creates a user's on their first layout change."""
-    users = sorted(os.path.basename(d) for d in glob.glob(os.path.join(steam, "userdata", "*"))
-                   if os.path.basename(d).isdigit() and os.path.basename(d) != "0")
     return [os.path.join(steam, "steamapps", "common", "Steam Controller Configs", u, "config",
-                         CONFIGSET_FILE) for u in users]
+                         CONFIGSET_FILE) for u in _steam_users(steam)]
 
 
 def _app_block(text, appname):

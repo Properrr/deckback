@@ -1,5 +1,8 @@
 #pragma once
+#include <atomic>
 #include <cstdint>
+#include <functional>
+#include <string_view>
 
 // sd-bus event-loop pieces shared by the updater (session bus) and the platform backend (system
 // bus): the reconnect backoff policy, a wake pipe, and the pump/wait primitives.
@@ -17,6 +20,32 @@ bool reconnect_should_give_up(unsigned consecutive_failures);
 // A reconnected link must stay up at least this long before it earns back a fresh retry budget, so
 // a peer that connects-then-drops marches toward give-up instead of a tight reconnect loop.
 inline constexpr long kReconnectStableMs = 30'000;
+
+class WakePipe;
+
+// The connect retries and budget of one bus link. For the loop thread only.
+class Reconnector {
+ public:
+  // `running` going false, together with a nudge of `wake`, ends any wait.
+  Reconnector(WakePipe& wake, const std::atomic<bool>& running) : wake_(wake), running_(running) {}
+
+  // Call `attempt` with backoff until it succeeds. False when stopped or out of budget.
+  // `what` names the peer in the log.
+  bool connect(std::string_view what, const std::function<bool()>& attempt);
+  // The link was lost: one that stayed up kReconnectStableMs earns a fresh budget, a flapping one
+  // is charged and waited out. False when stopped or out of budget.
+  bool lost();
+  // The link was rebuilt without connect().
+  void mark_connected();
+
+ private:
+  bool charge_and_wait();  // one failure; false when stopped or out of budget
+
+  WakePipe& wake_;
+  const std::atomic<bool>& running_;
+  unsigned failures_ = 0;
+  long connected_at_ms_ = 0;
+};
 
 // ---- wake pipe ----------------------------------------------------------------------------------
 

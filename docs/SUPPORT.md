@@ -85,9 +85,8 @@ your sign-in.
 
 ## Audio
 
-Deckback sends Chromium audio through PipeWire's PulseAudio compatibility socket. The Flatpak
-launcher checks the Deckback Chromium sink input on startup and after resume, but SteamOS denies
-mute changes from inside the sandbox (`Access denied`). The host-side user service installed by
+Deckback sends Chromium audio through PipeWire's PulseAudio compatibility socket. SteamOS
+denies mute changes from inside the sandbox (`Access denied`), so the app cannot unmute itself. The host-side user service installed by
 `scripts/install-audio-repair.sh` watches only Deckback's sink input and clears stale mute state.
 It was verified on the OLED Deck by muting the live stream and observing `Mute: no` after recovery.
 Like the idle-nudge helper, it self-removes when you uninstall Deckback (or use `just uninstall`).

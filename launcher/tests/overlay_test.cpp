@@ -63,13 +63,6 @@ void test_toast_js_clamps_negative_duration() {
   assert(has(js, "p.ms < 0 ? 0 : p.ms"));
 }
 
-void test_toast_hide_js() {
-  const std::string js = toast_hide_js();
-  assert(has(js, "__deckback_toast"));
-  assert(has(js, "clearTimeout"));
-  assert(has(js, "opacity"));
-}
-
 // ---- Trusted Types ------------------------------------------------------------------------------
 
 void test_trusted_types_folded_into_html_scripts() {
@@ -102,10 +95,9 @@ void test_show_toast_evaluates_on_the_page() {
 }
 
 void test_show_toast_survives_a_dead_engine() {
-  // With CDP down, show_toast and hide_toast return without throwing or blocking.
+  // With CDP down, show_toast returns without throwing or blocking.
   DevToolsClient c("127.0.0.1", 8);  // nothing listening
   show_toast(c, "Captions on", 2000);
-  hide_toast(c);
 }
 
 // ---- make_rumble_effect -------------------------------------------------------------------------
@@ -149,7 +141,6 @@ DECKBACK_TEST_MAIN(overlay) {
   test_toast_js_escapes_quotes_and_backslashes();
   test_toast_js_escapes_newlines();
   test_toast_js_clamps_negative_duration();
-  test_toast_hide_js();
   test_trusted_types_folded_into_html_scripts();
 
   test_show_toast_evaluates_on_the_page();

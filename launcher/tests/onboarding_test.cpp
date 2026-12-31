@@ -10,6 +10,7 @@
 #include "config.hpp"
 #include "fake_cdp_server.hpp"
 #include "harness.hpp"
+#include "scripts.hpp"
 
 using namespace deckback;
 
@@ -226,8 +227,8 @@ void test_overlay_js_renders_rows_and_escapes() {
   assert(has(js, "old.remove()"));
 }
 
-void test_overlay_hide_js_removes_it() {
-  const std::string js = overlay_hide_js();
+void test_overlay_hide_script_removes_it() {
+  const std::string js = ScriptLibrary::instance().render("overlay_hide");
   assert(has(js, "__deckback_help"));
   assert(has(js, "remove()"));
 }
@@ -408,7 +409,7 @@ DECKBACK_TEST_MAIN(onboarding) {
   test_launcher_owned_rows();
 
   test_overlay_js_renders_rows_and_escapes();
-  test_overlay_hide_js_removes_it();
+  test_overlay_hide_script_removes_it();
 
   test_marker_is_versioned_and_one_shot();
   test_marker_write_failure_is_survivable();

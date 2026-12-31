@@ -38,8 +38,8 @@ the harness taxonomy: `2` a check failed, `3` a required tool/lib is missing, `5
   clang-format releases format differently; `shellcheck` is bootstrapped there (`shellcheck-py`)
   when the system has none.
 - **Launcher toolchain** (must be installed; preflight exits `3` if absent): `cmake`, `ninja`,
-  `g++`, `clang++`, and the dev libs `libsystemd-dev libcurl4-openssl-dev libpulse-dev libxcb1-dev`.
-  Without `libxcb1-dev`/`libpulse-dev`, features compile out and a bug in that code can pass locally
+  `g++`, `clang++`, and the dev libs `libsystemd-dev libcurl4-openssl-dev libxcb1-dev`.
+  Without `libxcb1-dev`, features compile out and a bug in that code can pass locally
   yet fail CI.
 - **Harness suite** needs Python 3 + **Pillow** (`python3-pil`); preflight exits `3` if missing.
 

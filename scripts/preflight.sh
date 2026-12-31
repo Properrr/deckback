@@ -17,6 +17,16 @@
 target="${1:-all}"
 case "$target" in shell | launcher | gn | all) : ;; *) die_usage "usage: preflight.sh [shell|launcher|gn|all]" ;; esac
 
+# Run a command silently; if it fails, show the end of its output.
+quiet() {
+  local log rc=0
+  log="$(mktemp)"
+  "$@" >"$log" 2>&1 || rc=$?
+  [ "$rc" -eq 0 ] || tail -n 80 "$log" | sed 's/^/    /' >&2
+  rm -f "$log"
+  return "$rc"
+}
+
 # ---- gn: args/*.gn are overrides only -----------------------------------------------------------
 run_gn() {
   local bad=0 f
@@ -47,7 +57,7 @@ run_shell() {
 run_launcher() {
   local bad=0 cf
   command -v cmake >/dev/null && command -v ninja >/dev/null ||
-    die_env "the launcher build needs cmake + ninja. Install: cmake ninja-build (and g++, clang, libsystemd-dev libcurl4-openssl-dev libpulse-dev libxcb1-dev for a CI-equivalent build)"
+    die_env "the launcher build needs cmake + ninja. Install: cmake ninja-build (and g++, clang, libsystemd-dev libcurl4-openssl-dev libxcb1-dev for a CI-equivalent build)"
 
   # 1. clang-format check (`just fmt` is the fixer).
   cf="$(clang_format_bin)"
@@ -66,10 +76,10 @@ run_launcher() {
   # shellcheck disable=SC2064
   trap "rm -rf '$gdir' '$cdir'" RETURN
 
-  if cmake -S launcher -B "$gdir" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 &&
-    cmake --build "$gdir" >/dev/null 2>&1; then
-    ctest --test-dir "$gdir" --output-on-failure >/dev/null 2>&1 || {
-      echo "  FAIL  launcher ctest (gcc) failed — rerun: ctest --test-dir <build> --output-on-failure" >&2
+  if quiet cmake -S launcher -B "$gdir" -G Ninja -DCMAKE_BUILD_TYPE=Release &&
+    quiet cmake --build "$gdir"; then
+    quiet ctest --test-dir "$gdir" -j "$(nproc)" --output-on-failure || {
+      echo "  FAIL  launcher ctest (gcc) failed (output above)" >&2
       bad=1
     }
   else
@@ -78,8 +88,8 @@ run_launcher() {
   fi
 
   if command -v clang++ >/dev/null 2>&1; then
-    CXX=clang++ cmake -S launcher -B "$cdir" -G Ninja >/dev/null 2>&1 &&
-      cmake --build "$cdir" >/dev/null 2>&1 ||
+    CXX=clang++ quiet cmake -S launcher -B "$cdir" -G Ninja &&
+      quiet cmake --build "$cdir" ||
       {
         echo "  FAIL  launcher clang build failed (clang -Wall -Wextra -Werror is stricter than gcc)" >&2
         bad=1

@@ -14,11 +14,7 @@ namespace deckback {
 // auto-fades after `ms`, and is `pointer-events:none` so it never swallows a click.
 std::string toast_js(std::string_view text, int ms);
 
-// JS that removes the toast immediately (used when a state ends earlier than the timeout).
-std::string toast_hide_js();
-
 // Fire-and-forget: a failed toast must never break the thing it was announcing.
 void show_toast(DevToolsClient& client, std::string_view text, int ms);
-void hide_toast(DevToolsClient& client);
 
 }  // namespace deckback

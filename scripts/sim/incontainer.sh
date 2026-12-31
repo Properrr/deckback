@@ -102,7 +102,7 @@ run_portal() {
   out="$(dbus-run-session -- gdbus call --session --dest org.freedesktop.portal.Flatpak \
     --object-path /org/freedesktop/portal/Flatpak \
     --method org.freedesktop.portal.Flatpak.CreateUpdateMonitor '{}' 2>&1 || true)"
-  if printf '%s' "$out" | grep -q "Updates only supported by flatpak apps"; then
+  if [[ "$out" == *"Updates only supported by flatpak apps"* ]]; then
     ok "flatpak-portal + PermissionStore activate + enforce their contract"
   else
     printf '%s\n' "$out"
@@ -171,7 +171,7 @@ run_reconnect() {
     fi
   fi
   # A libsystemd-less build compiles the StubUpdater, whose watch does nothing — that would fake a pass.
-  if /tmp/lbuild/deckback-launcher --selftest-watch 1 2>&1 | grep -q "no libsystemd backend compiled in"; then
+  if [[ "$(/tmp/lbuild/deckback-launcher --selftest-watch 1 2>&1)" == *"no libsystemd backend compiled in"* ]]; then
     bad "launcher built WITHOUT sd-bus — the reconnect path is not compiled (need systemd-libs headers)"
     return
   fi

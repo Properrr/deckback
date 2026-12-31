@@ -11,8 +11,8 @@
     "steer_av1_unsupported": true,
     "prefer_codecs": ["vp9", "h264"]
   },
-  "mic_autogrant": true,
-  "$comment_mic": "mic_autogrant: grant microphone access to the app origin only, so no permission prompt appears in Game Mode.",
+  "mic_autogrant": false,
+  "$comment_mic": "mic_autogrant: grant microphone access to the app origin only, so no permission prompt appears in Game Mode. Off: nothing uses the microphone.",
   "cdm_url": "",
   "cdm_sha256": "",
   "$comment_cdm": "Opt-in Widevine CDM fetch. Empty (the default) means never fetch; the launcher only uses a CDM already installed. To opt in, set cdm_url to a libwidevinecdm.so you trust and cdm_sha256 to its SHA-256; the launcher refuses a file whose hash does not match. Only DRM/paid content needs it.",

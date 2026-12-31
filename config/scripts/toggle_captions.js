@@ -20,6 +20,11 @@
     return (track && track.translationLanguage && track.translationLanguage.languageCode) ||
       (track && track.languageCode) || '';
   };
+  // 'asr' or 'author', or null when the track does not say.
+  var kindOf = function (track) {
+    if (isAsr(track) || /^a\./.test(track.vss_id || '')) return 'asr';
+    return track.kind !== undefined || track.is_asr !== undefined || track.vss_id ? 'author' : null;
+  };
   var translateable = function (track) {
     return track.is_translateable !== false && track.isTranslateable !== false;
   };
@@ -138,7 +143,9 @@
   };
   var applyTrack = function (track) {
     var lang = sub(effLang(track));
-    if (curOn && lang === curEff) return 'on:' + lang;
+    var showing = curOn && kindOf(current);
+    var sameKind = !showing || showing === (kindOf(track) || 'author');
+    if (curOn && lang === curEff && sameKind) return 'on:' + lang;
     try {
       pl.setOption(mod, 'track', track);
     } catch (e) {

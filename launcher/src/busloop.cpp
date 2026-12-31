@@ -5,6 +5,10 @@
 #include <unistd.h>
 
 #include <climits>
+#include <format>
+
+#include "log.hpp"
+#include "util.hpp"
 
 #if __has_include(<systemd/sd-bus.h>)
 #include <time.h>
@@ -33,6 +37,33 @@ std::uint64_t reconnect_delay_ms(unsigned attempt) {
 bool reconnect_should_give_up(unsigned consecutive_failures) {
   return consecutive_failures >= kReconnectMaxTries;
 }
+
+bool Reconnector::charge_and_wait() {
+  if (reconnect_should_give_up(++failures_)) return false;
+  wake_.wait(reconnect_delay_ms(failures_ - 1));
+  return running_.load();
+}
+
+bool Reconnector::connect(std::string_view what, const std::function<bool()>& attempt) {
+  while (running_.load()) {
+    if (attempt()) {
+      mark_connected();
+      return true;
+    }
+    if (!running_.load()) return false;
+    warn(std::format("{} unavailable (attempt {})", what, failures_ + 1));
+    if (!charge_and_wait()) return false;
+  }
+  return false;
+}
+
+bool Reconnector::lost() {
+  if (mono_ms() - connected_at_ms_ < kReconnectStableMs) return charge_and_wait();
+  failures_ = 0;
+  return running_.load();
+}
+
+void Reconnector::mark_connected() { connected_at_ms_ = mono_ms(); }
 
 WakePipe::WakePipe() {
   if (pipe2(fds_, O_CLOEXEC | O_NONBLOCK) != 0) fds_[0] = fds_[1] = -1;

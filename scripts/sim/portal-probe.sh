@@ -26,7 +26,7 @@ INCONTAINER
 out="$(docker run --rm --security-opt seccomp=unconfined "$image" bash -c "$probe" 2>&1)"
 echo "$out"
 
-if printf '%s' "$out" | grep -q "Updates only supported by flatpak apps"; then
+if [[ "$out" == *"Updates only supported by flatpak apps"* ]]; then
   echo ">>> PASS: flatpak-portal activated and enforced its caller contract in-container (Phase-1 foundation feasible)."
   exit 0
 fi

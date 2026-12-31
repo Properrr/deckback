@@ -8,6 +8,27 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Changed
+- **Less background work.** The audio helper now waits for sound changes instead of checking every two
+  seconds, and Deckback no longer runs its own copy. If you installed the helper, install it again to
+  get this.
+- Deckback no longer asks for microphone access, which nothing used.
+
+### Fixed
+- A video you paused before sleep stays paused when the Deck wakes.
+- Turning on Remember for captions keeps them as they are now. They used to go back to an older state
+  at the next launch.
+- With captions set to prefer the author's track, an automatic track already showing in the same
+  language is now replaced by the author's.
+- Settings ▸ Updates shows and clears its dot, and shows release notes, while it is open. Long release
+  notes can no longer stop Settings from opening.
+- Closing Deckback no longer hangs if the player stops responding.
+- The installer adds Deckback to the library of every Steam account on the Deck. It used to pick one,
+  sometimes the wrong one.
+- The audio helper now works when the Deck's language is not English.
+- The support report finds the log when it is kept in a custom folder, and the log now includes
+  problems found in the settings files at startup.
+
 ## [0.0.12] - 2026-11-04
 
 ### Added

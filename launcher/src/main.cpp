@@ -13,7 +13,6 @@
 #include <vector>
 
 #include "about.hpp"
-#include "audio.hpp"
 #include "browse_settings.hpp"
 #include "caption_settings.hpp"
 #include "cdm_fetcher.hpp"
@@ -145,7 +144,8 @@ std::string resolve_profile_dir(const std::string& runtime_dir) {
   return runtime_dir + "/deckback-profile";
 }
 
-// Turn an `app://<video-id>` deep link into a Leanback URL fragment.
+// Turn an `app://<video-id>` deep link into a Leanback URL fragment. Leanback rewrites `#?v=` to
+// its own `#/watch?v=` route.
 std::string apply_deep_link(std::string base_url, const std::string& deep_link) {
   constexpr std::string_view kPrefix = "app://";
   if (deep_link.starts_with(kPrefix)) {
@@ -157,11 +157,13 @@ std::string apply_deep_link(std::string base_url, const std::string& deep_link) 
 
 // Plain-text support report on stdout: version, the user settings overlay and the newest app log
 // lines. Nothing leaves the device; the user redirects it to a file and attaches that.
-int collect_logs() {
+int collect_logs(const std::string& config_path) {
   constexpr size_t kTailLines = 600;
   const std::string runtime_dir = env_or("XDG_RUNTIME_DIR", "/tmp");
   const std::string user_json = resolve_config_dir(runtime_dir) + "/user.json";
-  const std::string log_path = resolve_log_dir("", runtime_dir) + "/deckback.log";
+  const auto cfg = Config::load(config_path);
+  const std::string log_path =
+      resolve_log_dir(cfg ? cfg->log_dir : "", runtime_dir) + "/deckback.log";
   std::printf("%s\n\n== %s\n%s\n", version_line().c_str(), user_json.c_str(),
               read_file(user_json).value_or("(none)").c_str());
   const std::string log = read_file(log_path).value_or("");
@@ -191,7 +193,7 @@ void print_usage() {
       "  -h, --help         Print this help and exit\n"
       "\n"
       "Arguments:\n"
-      "  app://<video-id>   Deep link; opens that video (youtube.com/tv#?v=<video-id>)\n"
+      "  app://<video-id>   Deep link; opens that video\n"
       "\n"
       "Environment:\n"
       "  DECKBACK_COBALT_BIN   Path to the content_shell binary\n"
@@ -199,18 +201,24 @@ void print_usage() {
       "  DECKBACK_LOG_DIR      Log directory (else XDG_STATE_HOME)\n");
 }
 
-}  // namespace
-
-int main(int argc, char** argv) {
+struct Options {
+  enum class Mode {
+    Run,
+    CollectLogs,
+    SelftestDbus,
+    SelftestUpdate,
+    SelftestDeploy,
+    SelftestDeploySeed,
+    SelftestWatch
+  } mode = Mode::Run;
   std::string config_path = "config/app.json";
   std::string deep_link;
-  bool selftest_dbus = false;
-  bool selftest_update = false;
-  bool selftest_deploy = false;
-  bool selftest_deploy_seed = false;
-  bool selftest_watch = false;
-  int selftest_watch_secs = 0;
+  int watch_secs = 0;
+};
 
+// Fills `out` from the command line, or returns the exit code when there is nothing to run.
+std::optional<int> parse_args(int argc, char** argv, Options& out) {
+  using Mode = Options::Mode;
   for (int i = 1; i < argc; ++i) {
     const std::string_view a = argv[i];
     if (a == "--help" || a == "-h") {
@@ -220,67 +228,179 @@ int main(int argc, char** argv) {
       info(version_line());
       return 0;
     } else if (a == "--collect-logs") {
-      return collect_logs();
+      out.mode = Mode::CollectLogs;
     } else if (a == "--selftest-dbus") {
-      selftest_dbus = true;
+      out.mode = Mode::SelftestDbus;
     } else if (a == "--selftest-update") {
-      selftest_update = true;
+      out.mode = Mode::SelftestUpdate;
     } else if (a == "--selftest-deploy") {
-      selftest_deploy = true;
+      out.mode = Mode::SelftestDeploy;
     } else if (a == "--selftest-deploy-seed") {
-      selftest_deploy = true;
-      selftest_deploy_seed = true;
+      out.mode = Mode::SelftestDeploySeed;
     } else if (a == "--selftest-watch" && i + 1 < argc) {
-      selftest_watch = true;
-      selftest_watch_secs = std::atoi(argv[++i]);
+      out.mode = Mode::SelftestWatch;
+      out.watch_secs = std::atoi(argv[++i]);
     } else if (a == "--selftest-watch") {
       error("--selftest-watch requires a duration in seconds");
       print_usage();
       return 2;
     } else if (a == "--config" && i + 1 < argc) {
-      config_path = argv[++i];
+      out.config_path = argv[++i];
     } else if (a == "--config") {
       error("--config requires a path");
       print_usage();
       return 2;
     } else if (a.starts_with("app://")) {
-      deep_link = a;
+      out.deep_link = a;
     } else {
       error(std::format("unknown argument '{}'", a));
       print_usage();
       return 2;
     }
   }
+  return std::nullopt;
+}
 
-  if (selftest_dbus) {
-    info(std::string("selftest: backend ") +
-         (Platform::backend_available() ? "libsystemd" : "stub (no libsystemd)"));
-    return Platform::create()->selftest();
+// Runs a mode other than Run to completion; returns its exit code.
+int run_tool(const Options& opt) {
+  using Mode = Options::Mode;
+  const auto backend = [](bool available) {
+    return available ? "libsystemd" : "stub (no libsystemd)";
+  };
+  switch (opt.mode) {
+    case Mode::CollectLogs:
+      return collect_logs(opt.config_path);
+    case Mode::SelftestDbus:
+      info(std::format("selftest: backend {}", backend(Platform::backend_available())));
+      return Platform::create()->selftest();
+    case Mode::SelftestUpdate:
+      info(std::format("selftest-update: backend {}", backend(Updater::backend_available())));
+      return Updater::create(UpdaterConfig{})->selftest();
+    case Mode::SelftestDeploy:
+    case Mode::SelftestDeploySeed: {
+      const bool seed = opt.mode == Mode::SelftestDeploySeed;
+      info(std::format("selftest-deploy: backend {}{}", backend(Updater::backend_available()),
+                       seed ? " — seeding consent first" : " — RAW permission (not seeded)"));
+      return Updater::create(UpdaterConfig{})->selftest_deploy(seed);
+    }
+    case Mode::SelftestWatch:
+      return run_selftest_watch(opt.watch_secs);
+    case Mode::Run:
+      break;
   }
+  return 0;
+}
 
-  if (selftest_update) {
-    info(std::string("selftest-update: backend ") +
-         (Updater::backend_available() ? "libsystemd" : "stub (no libsystemd)"));
-    return Updater::create(UpdaterConfig{})->selftest();
+// Page-script overrides: a same-named .js in the scripts dir (default <config dir>/scripts,
+// DECKBACK_SCRIPTS_DIR overrides) shadows the embedded default. Call before any worker thread
+// starts, so the registry is read-only once shared.
+void load_script_overrides(const std::string& config_path) {
+  std::string dir = env_or("DECKBACK_SCRIPTS_DIR", "");
+  if (dir.empty()) {
+    const auto slash = config_path.find_last_of('/');
+    dir = (slash == std::string::npos ? "." : config_path.substr(0, slash)) + "/scripts";
   }
+  ScriptLibrary::instance().load_overrides(dir);
+}
 
-  if (selftest_deploy) {
-    info(std::string("selftest-deploy: backend ") +
-         (Updater::backend_available() ? "libsystemd" : "stub (no libsystemd)") +
-         (selftest_deploy_seed ? " — seeding consent first" : " — RAW permission (not seeded)"));
-    return Updater::create(UpdaterConfig{})->selftest_deploy(selftest_deploy_seed);
+// The engine command line. content_shell ignores --user-agent and takes the start URL positionally,
+// so with CDP we boot on about:blank and the Navigator injects the TV UA and navigates. Without a
+// debugging port the positional URL loads with the wrong UA (desktop redirect).
+std::vector<std::string> engine_args(const Config& cfg, const std::string& profile_dir,
+                                     const std::string& url, bool cdm_ready) {
+  const bool cdp_nav = cfg.remote_debugging_port > 0;
+  std::vector<std::string> args;
+  // Ignored since M138, whose switch is --user-data-dir: the engine uses its default profile dir.
+  // Switching needs a migration first, or it signs every user out.
+  args.push_back("--data-path=" + profile_dir);
+  if (cdp_nav) args.push_back(std::format("--remote-debugging-port={}", cfg.remote_debugging_port));
+  // Read by the Widevine registration patch. Passed only when a CDM is installed: a missing path
+  // just logs an error on every launch. The CDM is user-fetched and hash-verified, never shipped.
+  if (cdm_ready) {
+    const std::string cdm_path = CdmFetcher::installed_path(profile_dir);
+    if (CdmFetcher::usable_cdm_path(cdm_path))
+      args.push_back("--widevine-cdm-path=" + cdm_path);
+    else
+      warn("cdm: '" + cdm_path +
+           "' is not an absolute path, so the engine will refuse it — Widevine stays off. Set "
+           "DECKBACK_PROFILE to an absolute path.");
   }
+  for (const auto& f : cfg.cobalt_flags) args.push_back(f);
+  // Dev passthrough for engine flags not in the shipped config; whitespace-separated.
+  if (const char* extra = std::getenv("DECKBACK_EXTRA_ARGS"); extra && *extra)
+    for (std::string& a : split_whitespace(extra)) args.push_back(std::move(a));
+  args.push_back(cdp_nav ? "about:blank" : url);
+  return args;
+}
 
-  if (selftest_watch) {
-    return run_selftest_watch(selftest_watch_secs);
-  }
+// touch_gestures and disable_touch are mutually exclusive: no_pointer.js swallows the touches the
+// router reads, and they want opposite gamescope touch modes. The lock wins.
+bool resolve_gestures(const Config& cfg) {
+  if (!cfg.touch_gestures || !cfg.disable_touch) return cfg.touch_gestures;
+  warn(
+      "startup: touch_gestures and disable_touch are mutually exclusive (no_pointer.js would "
+      "swallow the events the router reads). Keeping disable_touch; set it false to use "
+      "gestures.");
+  return false;
+}
+
+GestureRouterConfig gesture_config(const Config& cfg) {
+  GestureRouterConfig gc;
+  gc.cdp_port = cfg.remote_debugging_port;
+  gc.poll_ms = cfg.touch_poll_ms;
+  gc.step_px = cfg.touch_step_px;
+  gc.max_steps = cfg.touch_max_steps;
+  gc.edge_px = cfg.touch_edge_px;
+  gc.long_press_ms = cfg.touch_long_press_ms;
+  gc.double_tap_ms = cfg.touch_double_tap_ms;
+  gc.skip_seconds = cfg.skip_seconds;
+  gc.hold_rate = cfg.touch_hold_rate;
+  gc.hold_slow_rate = cfg.touch_hold_slow_rate;
+  return gc;
+}
+
+NavPolicy nav_policy(const Config& cfg, bool gestures_on) {
+  NavPolicy p;
+  p.steer_av1 = cfg.steer_av1;
+  p.mic_autogrant = cfg.mic_autogrant;
+  p.error_page = cfg.error_page;
+  p.retry_min_ms = cfg.error_retry_min_ms;
+  p.retry_max_ms = cfg.error_retry_max_ms;
+  p.error_title = cfg.error_title;
+  p.error_hint = cfg.error_hint;
+  p.disable_pointer = cfg.disable_touch;
+  p.touch_gestures = gestures_on;
+  p.hide_cursor = gestures_on && cfg.touch_hide_cursor;
+  p.trackpad_guard = true;
+  p.tile_previews = true;
+  p.overlay_style = true;
+  return p;
+}
+
+// The keymap and stick settings; the caller fills in the controllers the input layer talks to.
+GamepadOptions gamepad_options(const Config& cfg) {
+  GamepadOptions gp;
+  gp.keymap =
+      KeymapConfig{cfg.keymap, cfg.keymap_player, cfg.keymap_osk, cfg.keymap_lt, cfg.keymap_rt};
+  gp.fast_scroll = FastScrollConfig{cfg.right_stick_scroll, cfg.right_stick_deadzone,
+                                    cfg.right_stick_slow_ms, cfg.right_stick_fast_ms};
+  gp.skip_seconds = cfg.skip_seconds;
+  return gp;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  Options opt;
+  if (const auto rc = parse_args(argc, argv, opt)) return *rc;
+  if (opt.mode != Options::Mode::Run) return run_tool(opt);
 
   const std::string runtime_dir = env_or("XDG_RUNTIME_DIR", "/tmp");
   if (!acquire_single_instance_lock(runtime_dir)) return 1;
 
-  auto cfg = Config::load(config_path);
+  auto cfg = Config::load(opt.config_path);
   if (!cfg) {
-    error("startup: failed to load config " + config_path);
+    error("startup: failed to load config " + opt.config_path);
     return 1;
   }
   ConfigStore user_store(resolve_config_dir(runtime_dir) + "/user.json");
@@ -300,18 +420,7 @@ int main(int argc, char** argv) {
   log_init(log_dir + "/deckback.log", cfg->log_max_bytes, cfg->log_max_files, cfg->log_to_stderr);
   info(version_line());
 
-  // Page-script overrides: a same-named .js in the scripts dir (default <config dir>/scripts,
-  // DECKBACK_SCRIPTS_DIR overrides) shadows the embedded default. Loaded before any worker thread
-  // starts, so the registry is read-only once shared.
-  {
-    std::string scripts_dir = env_or("DECKBACK_SCRIPTS_DIR", "");
-    if (scripts_dir.empty()) {
-      const auto slash = config_path.find_last_of('/');
-      const std::string cfg_dir = slash == std::string::npos ? "." : config_path.substr(0, slash);
-      scripts_dir = cfg_dir + "/scripts";
-    }
-    ScriptLibrary::instance().load_overrides(scripts_dir);
-  }
+  load_script_overrides(opt.config_path);
 
   if (cfg->user_agent.empty() || cfg->user_agent.starts_with("SET_FROM_SPIKE")) {
     warn("startup: user_agent unset — Leanback will not serve the TV app until S0.2 seeds it");
@@ -359,33 +468,10 @@ int main(int argc, char** argv) {
       CdmFetcher::ensure_installed(profile_dir, CdmConfig{cfg->cdm_url, cfg->cdm_sha256});
 
   const std::string cobalt_bin = env_or("DECKBACK_COBALT_BIN", "./content_shell");
-  const std::string url = apply_deep_link(cfg->url, deep_link);
+  const std::string url = apply_deep_link(cfg->url, opt.deep_link);
 
-  // content_shell ignores --user-agent and takes the start URL positionally, so with CDP we boot on
-  // about:blank and the Navigator injects the TV UA and navigates. Without a debugging port the
-  // positional URL loads with the wrong UA (desktop redirect).
   const bool cdp_nav = cfg->remote_debugging_port > 0;
-  std::vector<std::string> args;
-  // The shell's data-dir switch is --data-path; it silently ignores --user-data-dir.
-  args.push_back("--data-path=" + profile_dir);
-  if (cdp_nav)
-    args.push_back(std::format("--remote-debugging-port={}", cfg->remote_debugging_port));
-  // Read by the Widevine registration patch. Passed only when a CDM is installed: a missing path
-  // just logs an error on every launch. The CDM is user-fetched and hash-verified, never shipped.
-  if (cdm_ready) {
-    const std::string cdm_path = CdmFetcher::installed_path(profile_dir);
-    if (CdmFetcher::usable_cdm_path(cdm_path))
-      args.push_back("--widevine-cdm-path=" + cdm_path);
-    else
-      warn("cdm: '" + cdm_path +
-           "' is not an absolute path, so the engine will refuse it — Widevine stays off. Set "
-           "DECKBACK_PROFILE to an absolute path.");
-  }
-  for (const auto& f : cfg->cobalt_flags) args.push_back(f);
-  // Dev passthrough for engine flags not in the shipped config; whitespace-separated.
-  if (const char* extra = std::getenv("DECKBACK_EXTRA_ARGS"); extra && *extra)
-    for (std::string& a : split_whitespace(extra)) args.push_back(std::move(a));
-  args.push_back(cdp_nav ? "about:blank" : url);
+  std::vector<std::string> args = engine_args(*cfg, profile_dir, url, cdm_ready);
 
   // First-run controls card, drawn once the TV app has loaded. Declared BEFORE the navigator and
   // gamepad, whose threads borrow it, so it outlives both even on an early return.
@@ -399,16 +485,7 @@ int main(int argc, char** argv) {
   std::optional<OsdMenuController> osd;
   std::optional<Navigator> navigator;
   std::optional<GamepadInput> gamepad;
-  // touch_gestures and disable_touch are mutually exclusive: no_pointer.js swallows the touches the
-  // router reads, and they want opposite gamescope touch modes. Resolved once here; the lock wins.
-  bool gestures_on = cfg->touch_gestures;
-  if (gestures_on && cfg->disable_touch) {
-    warn(
-        "startup: touch_gestures and disable_touch are mutually exclusive (no_pointer.js would "
-        "swallow the events the router reads). Keeping disable_touch; set it false to use "
-        "gestures.");
-    gestures_on = false;
-  }
+  const bool gestures_on = resolve_gestures(*cfg);
 
   if (cdp_nav && cfg->first_run_overlay) {
     onboarding.emplace("127.0.0.1", cfg->remote_debugging_port,
@@ -512,17 +589,7 @@ int main(int argc, char** argv) {
   // router does not poll a page that has no script in it yet.
   std::optional<GestureRouter> gestures;
   if (cdp_nav && gestures_on) {
-    GestureRouterConfig gc;
-    gc.cdp_port = cfg->remote_debugging_port;
-    gc.poll_ms = cfg->touch_poll_ms;
-    gc.step_px = cfg->touch_step_px;
-    gc.max_steps = cfg->touch_max_steps;
-    gc.edge_px = cfg->touch_edge_px;
-    gc.long_press_ms = cfg->touch_long_press_ms;
-    gc.double_tap_ms = cfg->touch_double_tap_ms;
-    gc.skip_seconds = cfg->skip_seconds;
-    gc.hold_rate = cfg->touch_hold_rate;
-    gc.hold_slow_rate = cfg->touch_hold_slow_rate;
+    GestureRouterConfig gc = gesture_config(*cfg);
     gc.modal = [&osd, &onboarding] {
       return (osd && osd->open()) || (onboarding && onboarding->visible());
     };
@@ -530,16 +597,8 @@ int main(int argc, char** argv) {
   }
 
   if (cdp_nav) {
-    NavPolicy nav_policy{cfg->steer_av1,          cfg->mic_autogrant,      cfg->error_page,
-                         cfg->error_retry_min_ms, cfg->error_retry_max_ms, cfg->error_title,
-                         cfg->error_hint,         cfg->disable_touch};
-    nav_policy.touch_gestures = gestures_on;
-    nav_policy.hide_cursor = gestures_on && cfg->touch_hide_cursor;
-    nav_policy.trackpad_guard = true;
-    nav_policy.tile_previews = true;
-    nav_policy.overlay_style = true;
     navigator.emplace("127.0.0.1", cfg->remote_debugging_port, cfg->user_agent, url,
-                      cfg->devtools_poll_ms, nav_policy);
+                      cfg->devtools_poll_ms, nav_policy(*cfg, gestures_on));
     navigator->set_on_app_loaded([&app_ready, &onboarding, &osd] {
       app_ready.store(true, std::memory_order_release);
       if (onboarding) onboarding->show(/*first_run_only=*/true);
@@ -550,12 +609,7 @@ int main(int argc, char** argv) {
     navigator->start();
     // Gamepad evdev -> DOM key events over CDP, bindings from the config keymaps. `layers` is only
     // live when `player` exists.
-    GamepadOptions gp;
-    gp.keymap = KeymapConfig{cfg->keymap, cfg->keymap_player, cfg->keymap_osk, cfg->keymap_lt,
-                             cfg->keymap_rt};
-    gp.fast_scroll = FastScrollConfig{cfg->right_stick_scroll, cfg->right_stick_deadzone,
-                                      cfg->right_stick_slow_ms, cfg->right_stick_fast_ms};
-    gp.skip_seconds = cfg->skip_seconds;
+    GamepadOptions gp = gamepad_options(*cfg);
     gp.captions = &captions;
     gp.layers = player ? &layers : nullptr;
     gp.onboarding = onboarding ? &*onboarding : nullptr;
@@ -590,8 +644,6 @@ int main(int argc, char** argv) {
   }
 
   info(std::format("startup: launching {} -> {}", cobalt_bin, url));
-  AudioRepair audio;
-  audio.start();
   Watchdog wd(cobalt_bin, std::move(args), *cfg);
   int rc = wd.run();
 
@@ -601,7 +653,6 @@ int main(int argc, char** argv) {
   if (touch_mode) touch_mode->stop();
   if (gamepad) gamepad->stop();
   if (navigator) navigator->stop();
-  audio.stop();
   if (player) player->stop();
   platform.reset();
   log_shutdown();

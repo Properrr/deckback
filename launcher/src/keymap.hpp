@@ -170,14 +170,8 @@ struct Press {
 Press resolve_press(const Keymaps& maps, int code, Layer layer, bool lt_held, bool rt_held,
                     int captions_code, int gestures_code);
 
-// The evdev EV_KEY code of the control bound to `action`, or -1 when nothing is. `voice_search` has
-// no DOM key and is intercepted by the launcher. `show_controls` is accepted only to read old
-// configs.
-int find_control_for_action(const std::vector<std::pair<std::string, std::string>>& keymap,
-                            std::string_view action);
-
-// The same lookup for an action with aliases, matched by its predicate (gestures_action,
-// captions_action), so every alias is found.
+// The evdev EV_KEY code of the control bound to an action, or -1 when nothing is. The action is
+// matched by its predicate (gestures_action, captions_action), so every alias is found.
 int find_control_for(const std::vector<std::pair<std::string, std::string>>& keymap,
                      bool (*matches)(std::string_view));
 

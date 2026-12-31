@@ -76,6 +76,25 @@ DECKBACK_TEST_MAIN(updater) {
   assert(reconnect_delay_ms(100) == 60000);  // no shift overflow at large attempt indices
 
   // Give up (go inert until relaunch) only after 12 consecutive failures (~6-7 min of backoff).
+  // The shared retry loop. A nudge before each wait ends the backoff at once.
+  WakePipe wake;
+  std::atomic<bool> running{true};
+  Reconnector link(wake, running);
+  int attempts = 0;
+  assert(link.connect("test: link", [&] {
+    wake.nudge();
+    return ++attempts == 3;
+  }));
+  int drops = 0;  // a link that drops at once is charged, on top of the 2 failures above
+  do {
+    link.mark_connected();
+    wake.nudge();
+    ++drops;
+  } while (link.lost());
+  assert(drops == 10);
+  running.store(false);
+  assert(!link.connect("test: link", [&] { return true; }));
+
   assert(!reconnect_should_give_up(0));
   assert(!reconnect_should_give_up(11));
   assert(reconnect_should_give_up(12));

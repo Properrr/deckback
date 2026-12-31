@@ -22,7 +22,6 @@
 #include <thread>
 
 #include "busloop.hpp"
-#include "util.hpp"  // mono_ms
 #else
 #define DECKBACK_HAVE_SDBUS 0
 #endif
@@ -140,23 +139,6 @@ class SdBusPlatform final : public Platform {
     if (bus_) bus_ = sd_bus_unref(bus_);
   }
 
-  // Reconnect with backoff until it works, stop() lands, or the budget is spent.
-  bool reconnect() {
-    while (running_.load()) {
-      disconnect();
-      if (connect()) {
-        last_connect_ms_ = mono_ms();
-        return true;
-      }
-      if (reconnect_should_give_up(++reconnect_failures_)) return false;
-      const std::uint64_t delay = reconnect_delay_ms(reconnect_failures_ - 1);
-      warn(std::format("platform: system bus unavailable (attempt {}) — retrying in {}s",
-                       reconnect_failures_, delay / 1000));
-      wake_.wait(delay);
-    }
-    return false;
-  }
-
   // Returns a dup'd, owned fd for the inhibitor lock, or -1 on failure. Closing it releases.
   int take_inhibitor(const char* what, const char* why, const char* mode) {
     sd_bus_error err = SD_BUS_ERROR_NULL;
@@ -225,14 +207,17 @@ class SdBusPlatform final : public Platform {
   }
 
   void loop() {
-    last_connect_ms_ = mono_ms();
+    link_.mark_connected();
     while (running_.load()) {
       if (!bus_pump(bus_)) {
-        // A link that stayed up a while earns a fresh budget; one that keeps dropping at once
-        // counts toward giving up.
-        if (mono_ms() - last_connect_ms_ >= kReconnectStableMs) reconnect_failures_ = 0;
         warn("platform: system bus connection lost — reconnecting");
-        if (!reconnect()) {
+        disconnect();
+        const auto attempt = [this] {
+          if (connect()) return true;
+          disconnect();
+          return false;
+        };
+        if (!link_.lost() || !link_.connect("platform: system bus", attempt)) {
           if (running_.load())
             warn(
                 "platform: could not reach logind after repeated tries — sleep/idle integration "
@@ -256,8 +241,7 @@ class SdBusPlatform final : public Platform {
   std::atomic<bool> want_idle_{false};
   std::atomic<bool> running_{false};
   std::atomic<bool> live_{false};
-  long last_connect_ms_ = 0;         // loop thread
-  unsigned reconnect_failures_ = 0;  // loop thread
+  Reconnector link_{wake_, running_};  // loop thread
   std::thread thread_;
   std::mutex cb_mutex_;
   std::function<void()> suspend_cb_;

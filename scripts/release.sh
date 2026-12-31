@@ -5,8 +5,8 @@
 #   scripts/release.sh <tag>            # tag is vX.Y.Z and MUST match the VERSION file
 #
 # Prereqs: run this on the build host AFTER `just release-prep <X.Y.Z>` has landed on main and the tag
-# exists (see RELEASING.md).
-# Env: FORCE=1 (or a --force 2nd arg) skips the CI-green gate · RELEASE_ENGINE_PRESET (see below).
+# exists, with that tag checked out (see RELEASING.md).
+# Env: FORCE=1 (or a --force 2nd arg) skips the CI-green gate only · RELEASE_ENGINE_PRESET (see below).
 # Exit: 0 ok · 2 input wrong / CI not green · 3 environment · 4 transport · 5 usage.
 . "$(dirname "$0")/lib.sh"
 tag="${1:-}"
@@ -18,6 +18,13 @@ file_ver="$(tr -d '[:space:]' < VERSION 2>/dev/null)"
 [ "$ver" = "$file_ver" ] ||
   die_assert "tag '$tag' does not match VERSION '$file_ver' — run 'just release-prep $ver' first"
 
+# The build uses the working tree, so it must be exactly the tagged commit.
+sha="$(git rev-list -n1 "$tag" 2>/dev/null)" || die_assert "tag $tag not found locally — create/fetch it first"
+[ "$(git rev-parse HEAD)" = "$sha" ] ||
+  die_assert "HEAD is not $tag ($sha) — run 'git checkout $tag' first"
+[ -z "$(git status --porcelain --untracked-files=no)" ] ||
+  die_assert "the working tree has local changes — a release is built from $tag exactly"
+
 # Gate: every check-run on the tagged commit must be completed+success before the build.
 force="${FORCE:-0}"
 [ "${2:-}" = "--force" ] && force=1
@@ -25,7 +32,6 @@ if [ "$force" = 1 ]; then
   info "FORCE set — skipping the CI-green gate for $tag."
 else
   command -v gh >/dev/null 2>&1 || die_env "need 'gh' to verify CI is green on $tag (or FORCE=1 to skip)"
-  sha="$(git rev-list -n1 "$tag" 2>/dev/null)" || die_assert "tag $tag not found locally — create/fetch it first"
   info "Verifying CI is green on $tag ($sha) ..."
   states="$(gh api "repos/{owner}/{repo}/commits/$sha/check-runs" --jq '.check_runs[] | "\(.name) \(.status)/\(.conclusion)"' 2>/dev/null)" ||
     die_transport "could not query CI status for $sha (network/gh auth?) — retry, or FORCE=1"

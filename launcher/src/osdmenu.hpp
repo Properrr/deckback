@@ -150,12 +150,18 @@ class OsdMenuController {
   bool previews_dirty_ = true;
   Throttle preview_retry_{kOverlayReconcileMs};
 
+  struct UpdateModel {
+    bool has_update = false;
+    bool can_check = false;
+    bool can_quit = false;
+    std::string status;
+    std::string notes;
+  };
+  // The Updates-tab params, for both opening the menu and patching an open one.
+  void add_update_model(ScriptParams& params) const;
+
   mutable std::mutex model_mu_;
-  bool has_update_ = false;
-  bool can_check_ = false;
-  bool can_quit_ = false;
-  std::string status_;
-  std::string notes_;
+  UpdateModel model_;
 };
 
 }  // namespace deckback

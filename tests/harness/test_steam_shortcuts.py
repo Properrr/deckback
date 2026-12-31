@@ -109,6 +109,39 @@ class Add(unittest.TestCase):
 
 
 
+class AddForEveryUser(unittest.TestCase):
+    """`add` without --vdf, against a throwaway HOME."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        env = mock.patch.dict(os.environ, {"HOME": self.tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+        self.userdata = os.path.join(self.tmp.name, ".local", "share", "Steam", "userdata")
+
+    def vdf(self, user):
+        return os.path.join(self.userdata, user, "config", "shortcuts.vdf")
+
+    def users(self, *names):
+        for n in names:
+            os.makedirs(os.path.dirname(self.vdf(n)))
+
+    def test_every_user_gets_the_tile_and_user_0_does_not(self):
+        self.users("0", "111", "222")
+        ss.dump_shortcuts(self.vdf("222"), "shortcuts", [])  # one user has non-Steam games already
+        self.assertEqual(ss.cmd_add(_add_args("")), 0)
+        for user in ("111", "222"):
+            entries = _matching(self.vdf(user))
+            self.assertEqual(len(entries), 1, user)
+            self.assertIn(os.sep + user + os.sep, ss._entry_field(entries[0], "icon"))
+        self.assertFalse(os.path.exists(self.vdf("0")))
+
+    def test_no_signed_in_user_is_an_environment_failure(self):
+        self.users("0")
+        self.assertEqual(ss.cmd_add(_add_args("")), 3)
+
+
 class Layout(unittest.TestCase):
     """`layout` against a throwaway Steam directory."""
 

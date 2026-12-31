@@ -255,6 +255,21 @@ function scenarios() {
     check(r.result === 'on:en', 'idempotent apply stays on:en, got ' + r.result);
     check(sets === 0, 'no redundant setOption when already showing en, got ' + sets);
   }
+  // The right language on the wrong kind of track is switched; the right kind is left alone.
+  for (const [type, from, want, wantSets] of [
+    ['author_first', asr('en'), undefined, 1], ['auto_first', { languageCode: 'en', kind: '' }, 'asr', 1],
+    ['author_first', { languageCode: 'en', kind: '' }, '', 0], ['auto_first', asr('en'), 'asr', 0],
+    // A player that does not say which kind is showing is not re-set on every poll.
+    ['auto_first', authored('en'), undefined, 0],
+  ]) {
+    const p = mkPlayer([authored('en'), asr('en')], from);
+    let sets = 0;
+    const origSet = p.setOption;
+    p.setOption = function (m, o, v) { sets++; return origSet.call(p, m, o, v); };
+    const r = run({ op: 'apply', mode: 'local', on: true, known: true, langs: ['en'], type }, p);
+    check(r.result === 'on:en' && r.active.kind === want && sets === wantSets,
+      type + ' from ' + JSON.stringify(from) + ': kind ' + r.active.kind + ', sets ' + sets);
+  }
 }
 
 function sweep() {

@@ -18,7 +18,7 @@ namespace deckback {
 class UpdateState {
  public:
   // Updater thread. Dismissal is not stored here: it is keyed to the commit by an on-disk marker
-  // (decide_notification), so a newer commit re-arms the indicator.
+  // (show_update_dot), so a newer commit re-arms the indicator.
   void set_available(bool available, std::string commit);
   bool available() const { return available_.load(std::memory_order_relaxed); }
   std::string commit() const;  // the short remote commit, mutex-guarded

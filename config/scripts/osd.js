@@ -11,32 +11,6 @@
 (function (p) {
   var ID = '__deckback_osd';
 
-  // keep-alive (shared, identical across launcher overlays)
-  if (!window.__dbKeepAlive) {
-    window.__dbKeep = window.__dbKeep || [];
-    window.__dbKeepAlive = function (node) {
-      if (window.__dbKeep.indexOf(node) === -1) window.__dbKeep.push(node);
-      if (!window.__dbKeepObs && window.MutationObserver && document.documentElement) {
-        try {
-          window.__dbKeepObs = new MutationObserver(function () {
-            var r = window.__dbKeep || [];
-            for (var i = 0; i < r.length; i++) {
-              try {
-                if (r[i] && !r[i].isConnected) document.documentElement.appendChild(r[i]);
-              } catch (_) {}
-            }
-          });
-          window.__dbKeepObs.observe(document.documentElement, { childList: true });
-        } catch (_) {}
-      }
-    };
-    window.__dbDropAlive = function (node) {
-      var r = window.__dbKeep || [];
-      var i = r.indexOf(node);
-      if (i !== -1) r.splice(i, 1);
-    };
-  }
-
   var NAV_HINT_DEFAULT = ' Tab   ←/→ Change · Reorder   ↑↓ Move';
   var NAV_HINT_NOTES = ' Tab   ↑↓ Scroll notes   ←/→ Buttons';
 
@@ -164,6 +138,23 @@
     return box;
   }
 
+  // Show `text` in the Updates panel's notes box, above the buttons; '' removes the box.
+  function setNotes(panel, text) {
+    var box = panel.querySelector('.notes');
+    if (!text) {
+      if (box) box.remove();
+      return;
+    }
+    if (box && box.__inner.textContent === text) return;
+    if (!box) {
+      box = scrollBox('notes');
+      panel.insertBefore(box, panel.querySelector('.actions'));
+    }
+    box.__inner.textContent = text;
+    box.__off = 0;
+    applyScroll(box);
+  }
+
   function applyScroll(box) {
     var vh = box.clientHeight || 0;
     var ch = box.__inner ? (box.__inner.scrollHeight || box.__inner.offsetHeight) : 0;
@@ -273,11 +264,6 @@
     var pUpdates = el('div', 'panel');
     pUpdates.setAttribute('data-tab', 'updates');
     pUpdates.appendChild(el('div', 'status', p.upd_status || ''));
-    if (p.upd_notes) {
-      var notes = scrollBox('notes');
-      notes.__inner.textContent = p.upd_notes;
-      pUpdates.appendChild(notes);
-    }
     var actions = el('div', 'actions');
     var btns = p.upd_buttons || [];
     for (var j = 0; j < btns.length; j++) {
@@ -287,6 +273,7 @@
       actions.appendChild(b);
     }
     pUpdates.appendChild(actions);
+    setNotes(pUpdates, p.upd_notes);
 
     content.appendChild(pSettings);
     content.appendChild(pUpdates);
@@ -728,7 +715,7 @@
       return 'consumed';
     };
     // Re-render the Updates panel from a fresh model while the menu stays open: rebuilds the status
-    // line and buttons and repairs focus, since the focused node may be gone.
+    // line, notes, buttons and dot and repairs focus, since the focused node may be gone.
     S.setUpdate = function (m) {
       var panel = S.panels.updates;
       if (!panel) return 'gone';
@@ -755,7 +742,11 @@
           S.applyRing();
         }
       }
-      if (S.tabs.updates) S.tabs.updates.classList.toggle('badge', !!m.upd_has);
+      setNotes(panel, m.upd_notes);
+      if (S.navHint) S.navHint.textContent = S.notesBox() ? NAV_HINT_NOTES : NAV_HINT_DEFAULT;
+      var dot = S.tabs.updates.querySelector('.badge');
+      if (m.upd_has && !dot) S.tabs.updates.appendChild(el('span', 'badge'));
+      else if (!m.upd_has && dot) dot.remove();
       return 'ok';
     };
 

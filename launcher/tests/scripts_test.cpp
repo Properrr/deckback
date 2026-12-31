@@ -54,7 +54,7 @@ void test_render_appends_params_to_the_body() {
   assert(has(js, "#movie_player"));
   assert(has(js, R"(({"delta":-10}))"));  // ...invoked with the params object
   // No params -> invoked with {}.
-  assert(has(ScriptLibrary::instance().render("toast_hide"), "({})"));
+  assert(has(ScriptLibrary::instance().render("overlay_hide"), "({})"));
 }
 
 void test_render_unknown_is_empty() {
@@ -142,13 +142,13 @@ void test_toast_wraps_instead_of_clipping() {
 }
 
 void test_overlays_self_heal_across_body_swaps() {
-  // A keep-alive observer re-appends overlays a body swap detaches; the *_hide scripts drop out of
-  // its registry first so a deliberate hide sticks.
-  for (const char* name : {"osd", "osd_button"}) {
-    const std::string b(ScriptLibrary::instance().body(name));
-    assert(has(b, "__dbKeepAlive"));
-    assert(has(b, "MutationObserver"));
-  }
+  // keep_alive.js re-appends overlays a body swap detaches; the *_hide scripts drop out of its
+  // registry first so a deliberate hide sticks.
+  const std::string keep(ScriptLibrary::instance().body("keep_alive"));
+  assert(has(keep, "window.__dbKeepAlive = ") && has(keep, "window.__dbDropAlive = "));
+  assert(has(keep, "MutationObserver"));
+  for (const char* name : {"osd", "osd_button"})
+    assert(has(std::string(ScriptLibrary::instance().body(name)), "__dbKeepAlive("));
   for (const char* name : {"osd_button_hide"}) {
     const std::string b(ScriptLibrary::instance().body(name));
     assert(has(b, "__dbDropAlive"));

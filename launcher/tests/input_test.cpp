@@ -597,23 +597,7 @@ void test_empty_base_keeps_builtin_defaults() {
 
 // ---- launcher-action control resolution ---------------------------------------------------------
 
-void test_find_control_for_action() {
-  // Finds the evdev code bound to a launcher action (not a DOM key).
-  assert(find_control_for_action({{"start", "show_controls"}, {"a", "select"}}, "show_controls") ==
-         BTN_START);
-  assert(find_control_for_action({{"y", "show_controls"}}, "show_controls") == BTN_Y);
-  // Absent, or bound to an unknown control: -1.
-  assert(find_control_for_action({{"a", "select"}}, "show_controls") == -1);
-  assert(find_control_for_action({{"nosuch", "show_controls"}}, "show_controls") == -1);
-  assert(find_control_for_action({}, "show_controls") == -1);
-  // Distinct actions must not be confused for one another.
-  assert(find_control_for_action({{"start", "show_controls"}}, "player_menu") == -1);
-
-  assert(find_control_for_action({{"select", "toggle_captions"}, {"a", "select"}},
-                                 "toggle_captions") == BTN_SELECT);
-  assert(find_control_for_action({{"x", "toggle_captions"}}, "toggle_captions") == BTN_X);
-  assert(find_control_for_action({{"a", "select"}}, "toggle_captions") == -1);
-
+void test_find_control_for() {
   // Aliased launcher actions resolve through their predicate, so every accepted name binds.
   for (const char* alias : {"toggle_gestures", "touch_gestures", "toggle_touch"})
     assert(find_control_for({{"a", "select"}, {"y", alias}}, gestures_action) == BTN_Y);
@@ -681,8 +665,6 @@ void test_shipped_app_json_keymap_is_current() {
   assert(cfg.has_value());
   assert(!cfg->keymap.empty());
 
-  assert(find_control_for_action(cfg->keymap, "voice_search") == -1);
-
   // Layer sections ship empty: no Leanback key is bound without an on-Deck check.
   assert(cfg->keymap_player.empty());
   assert(cfg->keymap_osk.empty());
@@ -696,7 +678,7 @@ void test_shipped_app_json_keymap_is_current() {
   assert(layer_unmapped.size() == 1);  // keymap.start=show_controls, absorbed by the OSD
 
   // The touch-gesture toggle ships bound to Y as a launcher action (no DOM key).
-  assert(find_control_for_action(cfg->keymap, "toggle_gestures") == BTN_Y);
+  assert(find_control_for(cfg->keymap, gestures_action) == BTN_Y);
   assert(gestures_action("toggle_gestures"));
   assert(resolve_binding("toggle_gestures").empty());
 
@@ -891,7 +873,7 @@ DECKBACK_TEST_MAIN(input) {
   test_fast_scroll_never_returns_a_busy_looping_interval();
   test_fast_scroll_degenerate_deadzone();
 
-  test_find_control_for_action();
+  test_find_control_for();
   test_without_action();
   test_launcher_action_is_not_reported_unmapped_when_enabled();
 
