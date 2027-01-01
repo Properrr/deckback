@@ -225,10 +225,7 @@ ChangelogView summarize_releases(const std::vector<ReleaseNote>& notes,
     }
     if (acc.size() >= max_len) break;
   }
-  if (acc.size() > max_len) {
-    acc.resize(max_len);
-    acc += "\n…";
-  }
+  if (clip_utf8(acc, max_len)) acc += "\n…";
   view.notes = std::move(acc);
   return view;
 }
@@ -243,10 +240,7 @@ std::string release_notes_for(const std::vector<ReleaseNote>& notes, std::string
       out += "\n";
       out += body;
     }
-    if (out.size() > max_len) {
-      out.resize(max_len);
-      out += "\n…";
-    }
+    if (clip_utf8(out, max_len)) out += "\n…";
     return out;
   }
   return {};
@@ -350,18 +344,10 @@ std::string deploy_toast(DeployPhase phase) {
   return {};
 }
 
-NotifyDecision decide_notification(std::string_view remote_commit,
-                                   std::string_view card_shown_commit,
-                                   std::string_view dot_dismissed_commit) {
-  NotifyDecision d;
-  d.show_card = !remote_commit.empty() && remote_commit != card_shown_commit;
-  d.show_dot = !remote_commit.empty() && remote_commit != dot_dismissed_commit;
-  return d;
+bool show_update_dot(std::string_view remote_commit, std::string_view ignored_commit) {
+  return !remote_commit.empty() && remote_commit != ignored_commit;
 }
 
-std::string update_card_marker_path(std::string_view state_dir) {
-  return std::string(state_dir) + "/update_card_shown_v1";
-}
 std::string update_dot_marker_path(std::string_view state_dir) {
   return std::string(state_dir) + "/update_dot_dismissed_v1";
 }
@@ -445,10 +431,8 @@ void UpdatePromptController::tick(bool on_watch) {
         phase = deploy_phase_;
         deploy_error = deploy_error_;
       }
-      const NotifyDecision d =
-          decide_notification(commit, read_update_marker(update_card_marker_path(cfg_.state_dir)),
-                              read_update_marker(update_dot_marker_path(cfg_.state_dir)));
-      notify_ = d.show_dot;  // an un-ignored update is available
+      // an un-ignored update is available
+      notify_ = show_update_dot(commit, read_update_marker(update_dot_marker_path(cfg_.state_dir)));
       hidden_status_ = notify_ ? "" : std::string(kIgnoredStatus);
     }
   }

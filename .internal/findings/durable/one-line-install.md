@@ -48,7 +48,7 @@ the five grid PNGs named after that same id. On next Steam start both the tile a
 ## Pieces
 
 1. **`steam_shortcuts.py add`** (L0-tested) — writes/replaces the Deckback shortcut in
-   `shortcuts.vdf` with `appid = grid_id(exe, appname)` (`Exe=/usr/bin/flatpak`,
+   every signed-in Steam user's `shortcuts.vdf` with `appid = grid_id(exe, appname)` (`Exe=/usr/bin/flatpak`,
    `LaunchOptions=run io.github.properrr.deckback`). Dedups prior Deckback entries, backs up once
    (`.deckback.bak`), writes atomically (temp + rename), refuses while Steam runs (`--force`
    overrides), and creates a fresh `shortcuts.vdf` under `userdata/<id>/config/` when none exists.
@@ -58,8 +58,10 @@ the five grid PNGs named after that same id. On next Steam start both the tile a
    `scripts/lib.sh`). Refuses a host flatpak older than 1.16.0 (`--device=input`); adds the flathub +
    `deckback` `--user` remotes and runs `flatpak install --user` (so self-update works); confirms
    evdev (`input`) access; fetches `steam_shortcuts.py` + the five `steam/*.png` from the Pages site;
-   then, Steam-off (asks and waits, never force-kills), runs `add` + `art` + `layout`; finally prompts
-   to return to Game Mode. `DECKBACK_SITE` overrides the site base URL.
+   then gets Steam closed and runs `add` + `art` + `layout`. SteamOS starts Steam with Desktop Mode, so
+   it is nearly always running: the script asks on `/dev/tty`, runs `steam -shutdown`, and reopens it.
+   It never closes Steam unasked or in Game Mode, and says so when the tile was not written. L0:
+   `tests/harness/test_web_install.sh`; the shutdown and reopen have not run on a Deck. `DECKBACK_SITE` overrides the site base URL.
 3. **`scripts/publish-repo.sh`** (called by the release workflow) stages `install.sh`,
    `steam_shortcuts.py`, `steam_input.vdf` and the five `steam/*.png` onto the Pages site, so the one-liner's fetches
    resolve. URLs in `web-install.sh` must match the staged paths.

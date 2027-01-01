@@ -1,69 +1,161 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Neutral synthetic screenshot: Deckback feature highlights. No third-party UI. 1280x800.
-     Render to screenshots/03-features.png via render-assets.sh. -->
-<svg width="1280" height="800" viewBox="0 0 1280 800" xmlns="http://www.w3.org/2000/svg" font-family="'DejaVu Sans','Noto Sans',sans-serif">
-  <defs>
-    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#191d26"/><stop offset="1" stop-color="#0c0e12"/>
-    </linearGradient>
-    <linearGradient id="accent3" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4fd1c5"/><stop offset="1" stop-color="#38b2ac"/>
-    </linearGradient>
-    <linearGradient id="tile3" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#222732"/><stop offset="1" stop-color="#181c24"/>
-    </linearGradient>
-  </defs>
-
-  <rect width="1280" height="800" fill="url(#bg3)"/>
-
-  <!-- header -->
-  <rect x="80" y="72" width="46" height="46" rx="11" fill="#23262e" stroke="#3a3f4b"/>
-  <rect x="90" y="83" width="26" height="18" rx="4" fill="#0e1013" stroke="url(#accent3)" stroke-width="2"/>
-  <path d="M99 88 L109 92.5 L99 97 Z" fill="url(#accent3)"/>
-  <text x="140" y="106" font-size="34" font-weight="800" fill="#f2f5f8">Deckback</text>
-  <text x="80" y="150" font-size="20" fill="#8a93a1">Native living-room video for Steam Deck &#8212; built for Game Mode, not the desktop.</text>
-
-  <!-- 2x2 feature grid -->
-  <g>
-    <!-- card: controller -->
-    <rect x="80" y="196" width="536" height="228" rx="16" fill="url(#tile3)" stroke="#2c333f"/>
-    <circle cx="140" cy="256" r="26" fill="#182a28"/>
-    <circle cx="132" cy="256" r="8" fill="none" stroke="url(#accent3)" stroke-width="2.5"/>
-    <circle cx="148" cy="256" r="8" fill="none" stroke="url(#accent3)" stroke-width="2.5"/>
-    <text x="188" y="248" font-size="24" font-weight="700" fill="#eef1f5">Controller-native</text>
-    <text x="188" y="286" font-size="17" fill="#9aa3b1">Every button mapped at the</text>
-    <text x="188" y="312" font-size="17" fill="#9aa3b1">launcher. D-pad focus, A/B, voice</text>
-    <text x="188" y="338" font-size="17" fill="#9aa3b1">search &#8212; no touchscreen required.</text>
-
-    <!-- card: hw decode -->
-    <rect x="664" y="196" width="536" height="228" rx="16" fill="url(#tile3)" stroke="#2c333f"/>
-    <circle cx="724" cy="256" r="26" fill="#182a28"/>
-    <rect x="712" y="246" width="24" height="20" rx="3" fill="none" stroke="url(#accent3)" stroke-width="2.5"/>
-    <path d="M720 252 L720 260 M726 252 L726 260 M732 252 L732 260" stroke="url(#accent3)" stroke-width="2"/>
-    <text x="772" y="248" font-size="24" font-weight="700" fill="#eef1f5">Hardware VP9 decode</text>
-    <text x="772" y="286" font-size="17" fill="#9aa3b1">GPU-accelerated playback keeps</text>
-    <text x="772" y="312" font-size="17" fill="#9aa3b1">the APU cool and the battery</text>
-    <text x="772" y="338" font-size="17" fill="#9aa3b1">going &#8212; 720p60, letterboxed.</text>
-
-    <!-- card: sleep/resume -->
-    <rect x="80" y="452" width="536" height="228" rx="16" fill="url(#tile3)" stroke="#2c333f"/>
-    <circle cx="140" cy="512" r="26" fill="#182a28"/>
-    <path d="M150 500 a13 13 0 1 1 -13 -9 a10 10 0 0 0 13 9 Z" fill="none" stroke="url(#accent3)" stroke-width="2.5"/>
-    <text x="188" y="504" font-size="24" font-weight="700" fill="#eef1f5">Sleep &amp; resume</text>
-    <text x="188" y="542" font-size="17" fill="#9aa3b1">Suspend with the power button and</text>
-    <text x="188" y="568" font-size="17" fill="#9aa3b1">pick up where you left off &#8212;</text>
-    <text x="188" y="594" font-size="17" fill="#9aa3b1">audio and video restored on wake.</text>
-
-    <!-- card: game mode -->
-    <rect x="664" y="452" width="536" height="228" rx="16" fill="url(#tile3)" stroke="#2c333f"/>
-    <circle cx="724" cy="512" r="26" fill="#182a28"/>
-    <path d="M714 512 h20 M724 502 v20" stroke="url(#accent3)" stroke-width="2.5"/>
-    <text x="772" y="504" font-size="24" font-weight="700" fill="#eef1f5">Launches in Game Mode</text>
-    <text x="772" y="542" font-size="17" fill="#9aa3b1">Add to Steam and open it from the</text>
-    <text x="772" y="568" font-size="17" fill="#9aa3b1">couch. Single-instance, watchdog</text>
-    <text x="772" y="594" font-size="17" fill="#9aa3b1">restart, persistent sign-in.</text>
-  </g>
-
-  <!-- footer disclaimer -->
-  <text x="640" y="742" font-size="15" fill="#5b6472" text-anchor="middle">Unofficial &#183; not affiliated with, endorsed by, or sponsored by any streaming provider.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="DejaVu Sans, sans-serif">
+<defs>
+<linearGradient id="jade" x2="0" y2="1"><stop stop-color="#b2ffe0"/><stop offset="1" stop-color="#09d4c1"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#08142e"/><stop offset="1" stop-color="#3963a1"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#269baa"/><stop offset="1" stop-color="#08142e"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff4af"/><stop offset="1" stop-color="#ff7872"/></linearGradient>
+</defs>
+<svg width="1280" height="800" overflow="hidden">
+<rect x="0" y="0" width="1280" height="322" rx="0" fill="url(#sky)"/>
+<circle cx="47" cy="17" r="1.5" fill="#bfecff"/>
+<circle cx="364" cy="30" r="0.8" fill="#bfecff"/>
+<circle cx="681" cy="69" r="0.8" fill="#bfecff"/>
+<circle cx="998" cy="134" r="1.5" fill="#bfecff"/>
+<circle cx="35" cy="225" r="0.8" fill="#bfecff"/>
+<circle cx="352" cy="20" r="0.8" fill="#bfecff"/>
+<circle cx="669" cy="163" r="1.5" fill="#bfecff"/>
+<circle cx="986" cy="10" r="0.8" fill="#bfecff"/>
+<circle cx="23" cy="205" r="0.8" fill="#bfecff"/>
+<circle cx="340" cy="104" r="1.5" fill="#bfecff"/>
+<circle cx="657" cy="29" r="0.8" fill="#bfecff"/>
+<circle cx="974" cy="302" r="0.8" fill="#bfecff"/>
+<circle cx="11" cy="279" r="1.5" fill="#bfecff"/>
+<circle cx="328" cy="282" r="0.8" fill="#bfecff"/>
+<circle cx="645" cy="311" r="0.8" fill="#bfecff"/>
+<circle cx="962" cy="44" r="1.5" fill="#bfecff"/>
+<circle cx="1279" cy="125" r="0.8" fill="#bfecff"/>
+<circle cx="316" cy="232" r="0.8" fill="#bfecff"/>
+<circle cx="633" cy="43" r="1.5" fill="#bfecff"/>
+<circle cx="950" cy="202" r="0.8" fill="#bfecff"/>
+<circle cx="1267" cy="65" r="0.8" fill="#bfecff"/>
+<circle cx="304" cy="276" r="1.5" fill="#bfecff"/>
+<circle cx="621" cy="191" r="0.8" fill="#bfecff"/>
+<circle cx="938" cy="132" r="0.8" fill="#bfecff"/>
+<circle cx="1255" cy="99" r="1.5" fill="#bfecff"/>
+<circle cx="292" cy="92" r="0.8" fill="#bfecff"/>
+<circle cx="609" cy="111" r="0.8" fill="#bfecff"/>
+<circle cx="926" cy="156" r="1.5" fill="#bfecff"/>
+<circle cx="1243" cy="227" r="0.8" fill="#bfecff"/>
+<circle cx="280" cy="2" r="0.8" fill="#bfecff"/>
+<circle cx="597" cy="125" r="1.5" fill="#bfecff"/>
+<circle cx="914" cy="274" r="0.8" fill="#bfecff"/>
+<circle cx="1231" cy="127" r="0.8" fill="#bfecff"/>
+<circle cx="268" cy="6" r="1.5" fill="#bfecff"/>
+<circle cx="585" cy="233" r="0.8" fill="#bfecff"/>
+<circle cx="902" cy="164" r="0.8" fill="#bfecff"/>
+<circle cx="1219" cy="121" r="1.5" fill="#bfecff"/>
+<circle cx="256" cy="104" r="0.8" fill="#bfecff"/>
+<circle cx="573" cy="113" r="0.8" fill="#bfecff"/>
+<circle cx="890" cy="148" r="1.5" fill="#bfecff"/>
+<circle cx="1207" cy="209" r="0.8" fill="#bfecff"/>
+<circle cx="244" cy="296" r="0.8" fill="#bfecff"/>
+<circle cx="561" cy="87" r="1.5" fill="#bfecff"/>
+<circle cx="878" cy="226" r="0.8" fill="#bfecff"/>
+<circle cx="1195" cy="69" r="0.8" fill="#bfecff"/>
+<circle cx="232" cy="260" r="1.5" fill="#bfecff"/>
+<circle cx="549" cy="155" r="0.8" fill="#bfecff"/>
+<circle cx="866" cy="76" r="0.8" fill="#bfecff"/>
+<circle cx="1183" cy="23" r="1.5" fill="#bfecff"/>
+<circle cx="220" cy="318" r="0.8" fill="#bfecff"/>
+<circle cx="537" cy="317" r="0.8" fill="#bfecff"/>
+<circle cx="854" cy="20" r="1.5" fill="#bfecff"/>
+<circle cx="1171" cy="71" r="0.8" fill="#bfecff"/>
+<circle cx="208" cy="148" r="0.8" fill="#bfecff"/>
+<circle cx="525" cy="251" r="1.5" fill="#bfecff"/>
+<circle cx="842" cy="58" r="0.8" fill="#bfecff"/>
+<circle cx="1159" cy="213" r="0.8" fill="#bfecff"/>
+<circle cx="196" cy="72" r="1.5" fill="#bfecff"/>
+<circle cx="513" cy="279" r="0.8" fill="#bfecff"/>
+<circle cx="830" cy="190" r="0.8" fill="#bfecff"/>
+<circle cx="1147" cy="127" r="1.5" fill="#bfecff"/>
+<circle cx="184" cy="90" r="0.8" fill="#bfecff"/>
+<circle cx="501" cy="79" r="0.8" fill="#bfecff"/>
+<circle cx="818" cy="94" r="1.5" fill="#bfecff"/>
+<circle cx="1135" cy="135" r="0.8" fill="#bfecff"/>
+<circle cx="172" cy="202" r="0.8" fill="#bfecff"/>
+<circle cx="489" cy="295" r="1.5" fill="#bfecff"/>
+<circle cx="806" cy="92" r="0.8" fill="#bfecff"/>
+<circle cx="1123" cy="237" r="0.8" fill="#bfecff"/>
+<circle cx="160" cy="86" r="1.5" fill="#bfecff"/>
+<circle cx="477" cy="283" r="0.8" fill="#bfecff"/>
+<circle cx="794" cy="184" r="0.8" fill="#bfecff"/>
+<circle cx="1111" cy="111" r="1.5" fill="#bfecff"/>
+<circle cx="148" cy="64" r="0.8" fill="#bfecff"/>
+<circle cx="465" cy="43" r="0.8" fill="#bfecff"/>
+<circle cx="782" cy="48" r="1.5" fill="#bfecff"/>
+<circle cx="1099" cy="79" r="0.8" fill="#bfecff"/>
+<circle cx="136" cy="136" r="0.8" fill="#bfecff"/>
+<circle cx="453" cy="219" r="1.5" fill="#bfecff"/>
+<circle cx="770" cy="6" r="0.8" fill="#bfecff"/>
+<circle cx="1087" cy="141" r="0.8" fill="#bfecff"/>
+<circle cx="124" cy="302" r="1.5" fill="#bfecff"/>
+<circle cx="441" cy="167" r="0.8" fill="#bfecff"/>
+<circle cx="758" cy="58" r="0.8" fill="#bfecff"/>
+<circle cx="1075" cy="297" r="1.5" fill="#bfecff"/>
+<circle cx="112" cy="240" r="0.8" fill="#bfecff"/>
+<circle cx="429" cy="209" r="0.8" fill="#bfecff"/>
+<circle cx="746" cy="204" r="1.5" fill="#bfecff"/>
+<circle cx="1063" cy="225" r="0.8" fill="#bfecff"/>
+<circle cx="100" cy="272" r="0.8" fill="#bfecff"/>
+<circle cx="417" cy="23" r="1.5" fill="#bfecff"/>
+<circle cx="734" cy="122" r="0.8" fill="#bfecff"/>
+<circle cx="1051" cy="247" r="0.8" fill="#bfecff"/>
+<circle cx="88" cy="76" r="1.5" fill="#bfecff"/>
+<circle cx="405" cy="253" r="0.8" fill="#bfecff"/>
+<circle cx="722" cy="134" r="0.8" fill="#bfecff"/>
+<circle cx="1039" cy="41" r="1.5" fill="#bfecff"/>
+<circle cx="76" cy="296" r="0.8" fill="#bfecff"/>
+<circle cx="393" cy="255" r="0.8" fill="#bfecff"/>
+<circle cx="710" cy="240" r="1.5" fill="#bfecff"/>
+<circle cx="1027" cy="251" r="0.8" fill="#bfecff"/>
+<circle cx="64" cy="288" r="0.8" fill="#bfecff"/>
+<circle cx="381" cy="29" r="1.5" fill="#bfecff"/>
+<circle cx="698" cy="118" r="0.8" fill="#bfecff"/>
+<circle cx="1015" cy="233" r="0.8" fill="#bfecff"/>
+<circle cx="52" cy="52" r="1.5" fill="#bfecff"/>
+<circle cx="369" cy="219" r="0.8" fill="#bfecff"/>
+<circle cx="686" cy="90" r="0.8" fill="#bfecff"/>
+<g transform="translate(1005 322) scale(1.27)">
+<circle cy="-80" r="144" fill="url(#sun)"/>
+<path fill="#32638a" d="M-3000 0V-110L-680 -95 -455 -152 -300 -72 -190 -94 -64 -18 52 -45 115 -98 154 -82 290 -170 500 -70 3000 -140V0Z"/>
+<path fill="#17395d" d="M-3000 0V-180L-620 -184 -480 -86 -339 -123 -132 -28 -32 0 121 -18 270 -106 345 -87 500 -218 3000 -80V0Z"/>
+<path fill="url(#sea)" d="M-3000 0H3000V500H-3000Z"/>
+<rect x="-85" y="0" width="170" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-85" y="6" width="165" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-77" y="12" width="160" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-80" y="18" width="155" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-83" y="24" width="150" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-66" y="30" width="145" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-76" y="36" width="140" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-81" y="42" width="135" height="4" rx="2" fill="#ffbf91"/>
+<rect x="-53" y="48" width="130" height="4" rx="2" fill="#57cecb"/>
+<rect x="-73" y="54" width="125" height="4" rx="2" fill="#57cecb"/>
+<rect x="-77" y="60" width="120" height="4" rx="2" fill="#57cecb"/>
+<rect x="-41" y="66" width="115" height="4" rx="2" fill="#57cecb"/>
+<rect x="-72" y="72" width="110" height="4" rx="2" fill="#57cecb"/>
+<rect x="-73" y="78" width="105" height="4" rx="2" fill="#57cecb"/>
+<rect x="-29" y="84" width="100" height="4" rx="2" fill="#57cecb"/>
+<rect x="-71" y="90" width="95" height="4" rx="2" fill="#57cecb"/>
+<rect x="-66" y="96" width="90" height="4" rx="2" fill="#57cecb"/>
+<rect x="-17" y="102" width="85" height="4" rx="2" fill="#57cecb"/>
+<rect x="-72" y="108" width="80" height="4" rx="2" fill="#57cecb"/>
+<rect x="-59" y="114" width="75" height="4" rx="2" fill="#57cecb"/>
+<rect x="-6" y="120" width="70" height="4" rx="2" fill="#57cecb"/>
+<rect x="-73" y="126" width="65" height="4" rx="2" fill="#57cecb"/>
+<rect x="-50" y="132" width="60" height="4" rx="2" fill="#57cecb"/>
+<rect x="4" y="138" width="55" height="4" rx="2" fill="#57cecb"/>
+<rect x="-75" y="144" width="50" height="4" rx="2" fill="#57cecb"/>
+<rect x="-39" y="150" width="45" height="4" rx="2" fill="#57cecb"/>
+<rect x="13" y="156" width="40" height="4" rx="2" fill="#57cecb"/>
+<rect x="-77" y="162" width="35" height="4" rx="2" fill="#57cecb"/>
+<rect x="-28" y="168" width="30" height="4" rx="2" fill="#57cecb"/>
+<rect x="21" y="174" width="25" height="4" rx="2" fill="#57cecb"/>
+<path fill="#081426" d="M-3000 -300L-810 -208 -660 -132 -525 -106 -385 -40 -290 -31 -199 4 -470 26 -300 56 -130 80 -350 119 -104 177 161 113 315 98 200 72 434 24 114 8 252 -24 382 -98 600 -150 3000 -300V2000H-3000Z"/>
+</g></svg><g transform="translate(60 45) scale(0.36)">
+  <path fill="url(#jade)" d="M53 10H110A90 90 0 0 1 110 190H22Q10 190 12 178L19 143H58A11 11 0 0 0 58 121H11A11 11 0 0 1 11 99H63A11 11 0 0 0 63 77H31L41 21Q43 10 53 10Z"/>
+  <path fill="#081426" d="M97 61Q97 52 105 57L164 94Q173 100 164 106L105 143Q97 148 97 139Z"/>
+</g><g letter-spacing="-2.64"><text x="150" y="101" font-size="48" font-weight="700" fill="#f5fbff" text-anchor="start">Deckback</text></g><text x="60" y="220" font-size="62" font-weight="700" fill="#f5fbff" text-anchor="start">Built for Game Mode</text><rect x="64" y="377" width="564" height="175" rx="24" fill="#132944"/><text x="93" y="431" font-size="32" font-weight="700" fill="#77ffdc" text-anchor="start">Controller input</text><text x="93" y="479" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">Browse and play with the D-pad</text><text x="93" y="513" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">and face buttons.</text>
+<rect x="652" y="377" width="564" height="175" rx="24" fill="#132944"/><text x="681" y="431" font-size="32" font-weight="700" fill="#77ffdc" text-anchor="start">Hardware decoding</text><text x="681" y="479" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">Play VP9 video using the Deck’s</text><text x="681" y="513" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">graphics hardware.</text>
+<rect x="64" y="574" width="564" height="175" rx="24" fill="#132944"/><text x="93" y="628" font-size="32" font-weight="700" fill="#77ffdc" text-anchor="start">Sleep and resume</text><text x="93" y="676" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">Suspend your Deck and pick up</text><text x="93" y="710" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">where you left off.</text>
+<rect x="652" y="574" width="564" height="175" rx="24" fill="#132944"/><text x="681" y="628" font-size="32" font-weight="700" fill="#77ffdc" text-anchor="start">Closed captions</text><text x="681" y="676" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">Press View to toggle captions</text><text x="681" y="710" font-size="25" font-weight="400" fill="#f5fbff" text-anchor="start">in your preferred languages.</text>
 </svg>

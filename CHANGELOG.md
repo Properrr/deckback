@@ -8,6 +8,37 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.0.13] - 2026-12-31
+
+### Changed
+- **New look:** a new logo, app icon and Steam library artwork. If you already have Deckback in Steam, run
+  the one-line installer again to get the new artwork there.
+- **Newer browser engine** (Cobalt 27.lts.30), with five months of security and stability fixes.
+- **Less background work.** The audio helper now waits for sound changes instead of checking every two
+  seconds, and Deckback no longer runs its own copy. If you installed the helper, install it again to
+  get this.
+- Deckback no longer asks for microphone access, which nothing used.
+
+### Fixed
+- A video you paused before sleep stays paused when the Deck wakes.
+- Turning on Remember for captions keeps them as they are now. They used to go back to an older state
+  at the next launch.
+- With captions set to prefer the author's track, an automatic track already showing in the same
+  language is now replaced by the author's.
+- Settings ▸ Updates shows and clears its dot, and shows release notes, while it is open. Long release
+  notes can no longer stop Settings from opening.
+- Closing Deckback no longer hangs if the player stops responding.
+- **On SteamOS 3.9 and later the keep-awake helper is no longer needed:** SteamOS keeps the screen on
+  while a video plays, and Deckback no longer warns that the helper is missing.
+- **The one-line installer now adds the library tile, artwork and icon while Steam is open.** It asks to
+  close Steam and reopens it when done; before, it gave up after two minutes. If your Deckback has no
+  icon in Steam, run the installer again.
+- The installer adds Deckback to the library of every Steam account on the Deck. It used to pick one,
+  sometimes the wrong one. A damaged library file of one account no longer stops the others.
+- The audio helper now works when the Deck's language is not English.
+- The support report finds the log when it is kept in a custom folder, and the log now includes
+  problems found in the settings files at startup.
+
 ## [0.0.12] - 2026-11-04
 
 ### Added
@@ -289,7 +320,8 @@ minor versions may include breaking changes.
 - Hardware VP9 decode via VA-API (clean on M138 / cobalt-27).
 - zypak-sandboxed Flatpak with a `.desktop` entry, icon, and AppStream metainfo.
 
-[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.12...HEAD
+[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.13...HEAD
+[0.0.13]: https://github.com/properrr/deckback/releases/tag/v0.0.13
 [0.0.12]: https://github.com/properrr/deckback/releases/tag/v0.0.12
 [0.0.11]: https://github.com/properrr/deckback/releases/tag/v0.0.11
 [0.0.10]: https://github.com/properrr/deckback/releases/tag/v0.0.10

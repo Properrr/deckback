@@ -276,6 +276,8 @@ bool CaptionSettings::apply_action(std::string_view action) {
     if (field == on) return false;
     field = on;
     if (store_) store_->set_bool(key == "remember" ? "caption_remember" : "captions_toast", on);
+    // Until now the on/off state was not saved, so save it or the next launch restores an old one.
+    if (key == "remember" && on && on_known_) set_on(on_);
     return true;
   }
   if (key == "lang.add") {

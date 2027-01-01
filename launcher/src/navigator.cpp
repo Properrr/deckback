@@ -64,6 +64,8 @@ void Navigator::loop() {
     if (ScriptLibrary::instance().install_sticky(client_, "av1_steering"))
       info("navigator: AV1 codec steering installed (AV1 -> unsupported; VP9/H.264 unaffected)");
   }
+  // The launcher's overlays register with it, so it goes in under every policy.
+  ScriptLibrary::instance().install_sticky(client_, "keep_alive");
   if (policy_.disable_pointer) {
     // Swallow every pointer/mouse/touch event so a finger cannot navigate. The gamescope hover
     // half of disable_touch is in main.cpp.

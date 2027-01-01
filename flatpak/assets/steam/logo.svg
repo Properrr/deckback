@@ -1,25 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Steam library LOGO overlay (transparent). 900x400. Rendered to steam/logo.png and installed as
-     grid/<appid>_logo.png. No background fill — Steam composites this over the hero. -->
-<svg width="900" height="400" viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg" font-family="'DejaVu Sans','Noto Sans',sans-serif">
-  <defs>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5fe0d4"/><stop offset="1" stop-color="#38b2ac"/>
-    </linearGradient>
-  </defs>
-
-  <!-- logo mark -->
-  <g transform="translate(150,150)">
-    <rect x="-96" y="-96" width="192" height="192" rx="42" fill="#23262e" stroke="#3a3f4b" stroke-width="2"/>
-    <rect x="-60" y="-50" width="120" height="78" rx="12" fill="#0e1013"/>
-    <rect x="-59.5" y="-49.5" width="119" height="77" rx="11.5" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.92"/>
-    <path d="M-30 -26 L27 -11 L-30 4 Z" fill="url(#accent)"/>
-    <rect x="-7" y="28" width="14" height="16" fill="#3a3f4b"/>
-    <rect x="-28" y="44" width="56" height="11" rx="5.5" fill="#4a505e"/>
-  </g>
-
-  <!-- wordmark -->
-  <text x="278" y="176" font-size="104" font-weight="800" fill="#f4f7fa" letter-spacing="1">Deckback</text>
-  <rect x="280" y="212" width="150" height="6" rx="3" fill="url(#accent)"/>
-  <text x="282" y="270" font-size="34" fill="#aeb7c4" letter-spacing="0.5">Living-room video for Steam Deck</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400" font-family="DejaVu Sans, sans-serif">
+<defs>
+<linearGradient id="jade" x2="0" y2="1"><stop stop-color="#b2ffe0"/><stop offset="1" stop-color="#09d4c1"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#08142e"/><stop offset="1" stop-color="#3963a1"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#269baa"/><stop offset="1" stop-color="#08142e"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff4af"/><stop offset="1" stop-color="#ff7872"/></linearGradient>
+</defs>
+<g transform="translate(345 2) scale(1.05)">
+  <path fill="url(#jade)" d="M53 10H110A90 90 0 0 1 110 190H22Q10 190 12 178L19 143H58A11 11 0 0 0 58 121H11A11 11 0 0 1 11 99H63A11 11 0 0 0 63 77H31L41 21Q43 10 53 10Z"/>
+  <path fill="#081426" d="M97 61Q97 52 105 57L164 94Q173 100 164 106L105 143Q97 148 97 139Z"/>
+</g><g letter-spacing="-7.81"><text x="450" y="357" font-size="142" font-weight="700" fill="#f5fbff" text-anchor="middle">Deckback</text></g>
 </svg>

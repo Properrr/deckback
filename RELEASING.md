@@ -60,6 +60,7 @@ below). `just release-prep` already ran `just preflight` locally, but CI is the 
 ### 3. Build + draft the GitHub Release (workstation/CI)
 
 ```sh
+git checkout v0.0.2
 just release v0.0.2           # gold+ThinLTO engine build → .flatpak bundle + engine tarball +
                               #   SHA256SUMS, then drafts the GitHub Release with changelog notes
 ```
@@ -71,7 +72,8 @@ asset of the previous release, checked against its `SHA256SUMS`) and run
 `RELEASE_ENGINE_PRESET=<name> just release vX.Y.Z`. It ships the engine bytes already verified on
 hardware, skips hours of gold+ThinLTO build, and the users' update delta carries only what changed.
 
-`just release` refuses if the tag doesn't match `VERSION`, **and refuses to build unless every CI
+`just release` refuses if the tag doesn't match `VERSION` or the checkout isn't exactly the tagged
+commit, **and refuses to build unless every CI
 check-run on the tagged commit is `completed/success`** — a Chromium-scale build is the wrong place
 to discover a red tag. Override for an offline/emergency build with `FORCE=1 just release <tag>`. It
 leaves the release as a **draft**.

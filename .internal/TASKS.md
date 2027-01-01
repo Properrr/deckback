@@ -43,7 +43,7 @@ Flatpak reinstall, and the app launches in Game Mode from the Steam shortcut.
 ## Phase 2 — Session & lifecycle   → `launcher/`
 
 Done: env, flags and config; the rotating log (`log.cpp`); watchdog restart-on-crash; deep links
-(`app://<id>` → `#/watch?v=<id>`, verified on-Deck). On a fresh profile, Leanback's account gate
+(`app://<id>` opens `#?v=<id>`, which Leanback rewrites to `#/watch?v=<id>`, verified on-Deck). On a fresh profile, Leanback's account gate
 swallows every route until someone dismisses it. A failed navigation shows a controller-focusable
 Retry page (`errorpage.cpp`), and `error_title`/`error_hint` in `app.json` are the R1 hotfix surface.
 
@@ -149,11 +149,11 @@ after seek storms.
 
 Done: audio out goes through PipeWire. SteamOS denies mute changes inside the Flatpak, so
 `scripts/install-audio-repair.sh` installs a host-side service that unmutes Deckback's sink input
-(verified on-Deck).
+(verified on-Deck while it polled; the event-driven version has not run there).
 
 - [ ] Switching audio output (3.5 mm / Bluetooth) without a restart: not verified.
 - [~] Mic auto-grant: `Browser.grantPermissions` `audioCapture` for the app origin only, gated by
-      `mic_autogrant`. Not verified on-Deck: no prompt, and a live capture stream.
+      `mic_autogrant`, off by default because nothing uses the mic. Not verified on-Deck: no prompt, and a live capture stream.
 - [ ] Voice search: not shipped; the voice code was removed because the mic never worked on hardware.
       It cannot be a keypress here (Cobalt routes voice through a Starboard service this build lacks);
       a reimplementation clicks Leanback's soft-mic button over CDP (input-ux §13).
@@ -466,11 +466,22 @@ Leanback's Settings screen. Every Tier 1/2 item that starts must trace back to a
 
 ## Follow-ups from 2026-11-04
 
+- [x] **SteamOS 3.9 keep-awake** (`durable/keep-awake.md`): on 3.9.10 a playing video holds off the dim
+      and the suspend without the helper (OLED, battery, 2026-12-31).
+- [ ] **SteamOS 3.9 re-check, the rest** (`durable/feature-landscape.md` §9.3): `just touch-probe`, the
+      trackpad check, and a fresh `capture-deck-baseline.sh`.
+- [x] **Engine bump within 27.lts** to `27.lts.30` (`milestones/m138.md`), 2026-12-31.
+- [ ] **60 fps video shows 36 fps at a 72 Hz panel** (`milestones/m138.md`): on the OLED gamescope picked
+      72 Hz with the limit at 90. Try 60 and 90 Hz in the quick menu, then see whether we can ask for one.
+- [ ] **L2 tests that mislead:** `test_right_stick_scrolls_focus` releases the stick before the launcher
+      repeats (held for 1 s it works, OLED 2026-12-31); `test_error_page_renders_and_focuses_retry` cannot
+      pass with a working network; `test_controls_row_flips_the_trackpad_flag_in_the_page` assumes the
+      default setting; `test-deck.sh` reports PASS when every test was skipped.
 - [ ] **`--data-path` is dead on M138** (`milestones/m138.md`). The real profile is
       `config/content_shell`, and `deckback/profile` is a stale copy. Switching to `--user-data-dir`
-      needs a migration first, or it signs users out. The comment in `main.cpp` has the two switches
-      backwards. Until then `DECKBACK_PROFILE` does nothing and `migrate_legacy_profile` can copy a
-      signed-in profile into any empty target.
+      needs a migration first, or it signs users out. Until then
+      `DECKBACK_PROFILE` does nothing and `migrate_legacy_profile` can copy a signed-in profile into
+      any empty target.
 - [ ] `toggle_captions.js`: a View press in the first ~5 s of a video is lost, because the caption
       module loads lazily and drops the first `setOption`. The script still answers `on:<lang>`. Same
       under both UAs; on-Deck 2026-11-04.

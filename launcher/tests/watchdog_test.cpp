@@ -112,6 +112,33 @@ void test_engine_inherits_only_stdio() {
   for (std::string fd; f >> fd;) assert(fd != std::to_string(leaked));
 }
 
+// An engine that ignores SIGTERM is killed once the grace period is over. Runs in a child process:
+// request_shutdown latches a process-global flag.
+void test_shutdown_kills_an_engine_that_ignores_sigterm() {
+  const std::string bin =
+      make_script("stubborn.sh", "trap '' TERM; for i in $(seq 80); do sleep 0.1; done");
+  const pid_t launcher = fork();
+  assert(launcher >= 0);
+  if (launcher == 0) {
+    Watchdog wd(bin, {}, cfg(false, 5), /*kill_grace_ms=*/200);
+    std::thread killer([] {
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      Watchdog::request_shutdown();
+    });
+    const int rc = wd.run();
+    killer.join();
+    _exit(rc);
+  }
+  int status = -1;
+  bool exited = false;
+  for (int i = 0; i < 300 && !exited; ++i) {  // up to 3 s; the engine alone would take 8 s
+    exited = waitpid(launcher, &status, WNOHANG) == launcher;
+    if (!exited) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  if (!exited) kill(launcher, SIGKILL);
+  assert(exited && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+}
+
 // A requested shutdown (SIGTERM from Steam "Close game") is success, not a crash — even though the
 // child dies by signal. Runs last: request_shutdown latches a process-global flag.
 void test_shutdown_is_success() {
@@ -138,6 +165,7 @@ DECKBACK_TEST_MAIN(watchdog) {
   test_crash_loop_gives_up();
   test_engine_dies_with_a_killed_launcher();
   test_engine_inherits_only_stdio();
+  test_shutdown_kills_an_engine_that_ignores_sigterm();
   test_shutdown_is_success();  // must be last
 
   fs::remove_all(g_dir);

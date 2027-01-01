@@ -384,16 +384,6 @@ int find_control_for(const std::vector<std::pair<std::string, std::string>>& key
   return -1;
 }
 
-int find_control_for_action(const std::vector<std::pair<std::string, std::string>>& keymap,
-                            std::string_view action) {
-  for (const auto& [name, value] : keymap) {
-    if (value != action) continue;
-    for (const ControlCode& c : kControlCodes)
-      if (c.name == name) return c.code;
-  }
-  return -1;
-}
-
 int control_code(std::string_view name) {
   for (const ControlCode& c : kControlCodes)
     if (c.name == name) return c.code;

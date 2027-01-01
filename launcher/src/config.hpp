@@ -117,10 +117,10 @@ struct Config {
   bool caption_on = false;
 
   // Startup CDP policy, applied by the Navigator. `steer_av1` mirrors
-  // quality.steer_av1_unsupported; `mic_autogrant` auto-approves the mic for the app origin so
-  // voice search needs no prompt.
+  // quality.steer_av1_unsupported; `mic_autogrant` auto-approves the mic for the app origin; off,
+  // because nothing uses the mic.
   bool steer_av1 = true;
-  bool mic_autogrant = true;
+  bool mic_autogrant = false;
 
   // Replace Chromium's error interstitial with our own controller-focusable Retry page that keeps
   // retrying with backoff. `error_title`/`error_hint` override the page's text; empty means "derive

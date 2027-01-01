@@ -1,32 +1,6 @@
 // Settings button: top-right pill for the OSD menu. Params: label, badge (bool). pointer-events:none,
 // CSSOM-styled, keep-alive'd.
 (function (p) {
-  // keep-alive (shared)
-  if (!window.__dbKeepAlive) {
-    window.__dbKeep = window.__dbKeep || [];
-    window.__dbKeepAlive = function (node) {
-      if (window.__dbKeep.indexOf(node) === -1) window.__dbKeep.push(node);
-      if (!window.__dbKeepObs && window.MutationObserver && document.documentElement) {
-        try {
-          window.__dbKeepObs = new MutationObserver(function () {
-            var r = window.__dbKeep || [];
-            for (var i = 0; i < r.length; i++) {
-              try {
-                if (r[i] && !r[i].isConnected) document.documentElement.appendChild(r[i]);
-              } catch (_) {}
-            }
-          });
-          window.__dbKeepObs.observe(document.documentElement, { childList: true });
-        } catch (_) {}
-      }
-    };
-    window.__dbDropAlive = function (node) {
-      var r = window.__dbKeep || [];
-      var i = r.indexOf(node);
-      if (i !== -1) r.splice(i, 1);
-    };
-  }
-
   function css(elm, o) { for (var k in o) elm.style.setProperty(k, o[k]); }
 
   var label = (p && p.label) ? p.label : 'Settings';

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <ctime>
 #include <string>
 #include <string_view>
@@ -67,6 +68,14 @@ inline std::string js_string_escape(std::string_view s) {
     }
   }
   return out;
+}
+
+// Shorten `s` to at most `max` bytes without splitting a UTF-8 character. False if it already fits.
+inline bool clip_utf8(std::string& s, std::size_t max) {
+  if (s.size() <= max) return false;
+  while (max > 0 && (static_cast<unsigned char>(s[max]) & 0xC0) == 0x80) --max;
+  s.resize(max);
+  return true;
 }
 
 // Split on runs of spaces/tabs, dropping empty tokens (DECKBACK_EXTRA_ARGS parsing).

@@ -85,9 +85,8 @@ your sign-in.
 
 ## Audio
 
-Deckback sends Chromium audio through PipeWire's PulseAudio compatibility socket. The Flatpak
-launcher checks the Deckback Chromium sink input on startup and after resume, but SteamOS denies
-mute changes from inside the sandbox (`Access denied`). The host-side user service installed by
+Deckback sends Chromium audio through PipeWire's PulseAudio compatibility socket. SteamOS
+denies mute changes from inside the sandbox (`Access denied`), so the app cannot unmute itself. The host-side user service installed by
 `scripts/install-audio-repair.sh` watches only Deckback's sink input and clears stale mute state.
 It was verified on the OLED Deck by muting the live stream and observing `Mute: no` after recovery.
 Like the idle-nudge helper, it self-removes when you uninstall Deckback (or use `just uninstall`).
@@ -301,13 +300,16 @@ Attach that file to a GitHub issue along with:
 
 ## Sleep & battery
 
-SteamOS Game Mode dims the screen and auto-suspends after a few minutes with no **controller** input,
+**SteamOS 3.9 and later** keeps the screen on by itself while a video plays, so you need nothing extra.
+The rest of this section is for older versions (`Settings → System` shows yours).
+
+Before 3.9, SteamOS Game Mode dims the screen and auto-suspends after a few minutes with no **controller** input,
 and it does **not** count video playback as activity — so by default it will black out the screen
 (audio keeps playing) and eventually suspend in the middle of a video. Deckback can't stop this from
 *inside* the Flatpak sandbox: SteamOS exposes no screensaver-inhibit service there, and gamescope
 ignores sandbox-emulated input for its idle timer (only a real input device counts).
 
-**The fix — the idle-nudge helper (recommended).** A small host-side service that keeps the screen on
+**The fix before 3.9 — the idle-nudge helper.** A small host-side service that keeps the screen on
 and prevents auto-suspend by gently nudging a real input device every ~25 s **while a video is
 playing** (SteamOS ignores anything the sandbox can do, so it has to run on the host — same as the
 audio helper). It only nudges during playback, so the Deck still sleeps normally in menus, and the

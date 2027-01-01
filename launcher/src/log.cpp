@@ -8,6 +8,8 @@
 #include <mutex>
 #include <string>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 namespace deckback {
 namespace {
@@ -21,7 +23,11 @@ struct Sink {
   long cur_bytes = 0;
   bool to_stderr = true;
   bool file_open = false;
+  std::vector<std::string> early;  // lines logged before the first log_init
+  bool configured = false;
 };
+
+constexpr size_t kMaxEarlyLines = 200;
 
 Sink& sink() {
   static Sink s;
@@ -69,12 +75,25 @@ void rotate_locked(Sink& s) {
   s.file_open = s.file.good();
 }
 
+// Precondition: caller holds sink().mu. No-op without an open file.
+void write_file_locked(Sink& s, const std::string& line) {
+  if (!s.file_open) return;
+  const long len = static_cast<long>(line.size());
+  if (s.max_bytes > 0 && s.cur_bytes > 0 && s.cur_bytes + len > s.max_bytes) rotate_locked(s);
+  if (!s.file_open) return;
+  s.file.write(line.data(), len);
+  s.file.flush();
+  s.cur_bytes += len;
+}
+
 }  // namespace
 
 bool log_init(const std::string& file_path, long max_bytes, int max_files, bool also_stderr) {
   Sink& s = sink();
   std::lock_guard lk(s.mu);
   if (s.file.is_open()) s.file.close();
+  s.configured = true;
+  const std::vector<std::string> early = std::exchange(s.early, {});
 
   std::error_code ec;
   const fs::path p(file_path);
@@ -93,6 +112,7 @@ bool log_init(const std::string& file_path, long max_bytes, int max_files, bool 
     std::fprintf(stderr, "deckback ERROR: log_init: cannot open %s (stderr-only)\n",
                  file_path.c_str());
   }
+  for (const std::string& line : early) write_file_locked(s, line);
   return s.file_open;
 }
 
@@ -110,15 +130,8 @@ void log_write(Level lvl, std::string_view msg) {
   const std::string line = format_line(lvl, msg);
   Sink& s = sink();
   std::lock_guard lk(s.mu);
-  if (s.file_open) {
-    const long len = static_cast<long>(line.size());
-    if (s.max_bytes > 0 && s.cur_bytes > 0 && s.cur_bytes + len > s.max_bytes) rotate_locked(s);
-    if (s.file_open) {
-      s.file.write(line.data(), len);
-      s.file.flush();
-      s.cur_bytes += len;
-    }
-  }
+  if (!s.configured && s.early.size() < kMaxEarlyLines) s.early.push_back(line);
+  write_file_locked(s, line);
   if (!s.file_open || s.to_stderr) {
     std::fwrite(line.data(), 1, line.size(), stderr);
   }

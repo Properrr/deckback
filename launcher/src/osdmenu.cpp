@@ -56,22 +56,19 @@ std::optional<std::string> OsdMenuController::eval_op(DevToolsClient& client,
   return client.eval_string(js);
 }
 
+void OsdMenuController::add_update_model(ScriptParams& pm) const {
+  std::lock_guard lk(model_mu_);
+  const UpdateModel& m = model_;
+  pm.set("upd_has", m.has_update)
+      .set("upd_status", m.status.empty() ? "Update status is not available." : m.status)
+      .set("upd_notes", m.notes)
+      .set("upd_buttons", osd_update_buttons(m.has_update, m.can_check, m.can_quit));
+}
+
 bool OsdMenuController::inject_open(DevToolsClient& client) {
   std::vector<std::pair<std::string, std::string>> keys;
   for (const ControlRow& r : controls_overlay_rows(cfg_.overlay))
     keys.push_back({r.control, r.action});
-
-  bool has_update, can_check, can_quit;
-  std::string status, notes;
-  {
-    std::lock_guard lk(model_mu_);
-    has_update = has_update_;
-    can_check = can_check_;
-    can_quit = can_quit_;
-    status = status_;
-    notes = notes_;
-  }
-  if (status.empty()) status = "Update status is not available.";
 
   const AboutInfo& ab = cfg_.about;
   std::vector<std::pair<std::string, std::string>> links;
@@ -80,23 +77,14 @@ bool OsdMenuController::inject_open(DevToolsClient& client) {
 
   ScriptParams pm;
   pm.set("op", std::string_view("open")).set("tab", std::string_view("settings")).set("keys", keys);
-  if (cfg_.captions)
-    pm.set_raw("cc", cfg_.captions->osd_model_json());
-  else
-    pm.set_raw("cc", std::string_view("null"));
-  if (cfg_.controls)
-    pm.set_raw("ctl", cfg_.controls->osd_model_json());
-  else
-    pm.set_raw("ctl", std::string_view("null"));
-  if (cfg_.browse)
-    pm.set_raw("brw", cfg_.browse->osd_model_json());
-  else
-    pm.set_raw("brw", std::string_view("null"));
-  pm.set("upd_has", has_update)
-      .set("upd_status", status)
-      .set("upd_notes", notes)
-      .set("upd_buttons", osd_update_buttons(has_update, can_check, can_quit))
-      .set("about_name", ab.name.empty() ? std::string("Deckback") : ab.name)
+  const auto section = [&pm](std::string_view key, const auto* settings) {
+    pm.set_raw(key, settings ? settings->osd_model_json() : "null");
+  };
+  section("cc", cfg_.captions);
+  section("ctl", cfg_.controls);
+  section("brw", cfg_.browse);
+  add_update_model(pm);
+  pm.set("about_name", ab.name.empty() ? std::string("Deckback") : ab.name)
       .set("about_summary", ab.summary)
       .set("about_desc", ab.description)
       .set("about_author", ab.developer)
@@ -233,15 +221,10 @@ void OsdMenuController::reconcile_open() {
 }
 
 void OsdMenuController::draw_button() {
-  bool has_update;
-  {
-    std::lock_guard lk(model_mu_);
-    has_update = has_update_;
-  }
   // A failed draw is not cached, so it retries on the next tick.
-  if (button_.draw(
-          "osd_button",
-          ScriptParams().set("label", std::string_view("Settings")).set("badge", has_update)))
+  if (button_.draw("osd_button", ScriptParams()
+                                     .set("label", std::string_view("Settings"))
+                                     .set("badge", update_available())))
     badge_dirty_ = false;
 }
 
@@ -251,11 +234,7 @@ void OsdMenuController::set_update_model(bool has_update, bool can_check, bool c
                                          std::string_view status, std::string_view notes) {
   {
     std::lock_guard lk(model_mu_);
-    has_update_ = has_update;
-    can_check_ = can_check;
-    can_quit_ = can_quit;
-    status_ = std::string(status);
-    notes_ = std::string(notes);
+    model_ = {has_update, can_check, can_quit, std::string(status), std::string(notes)};
     badge_dirty_ = true;
   }
   model_dirty_.store(true, std::memory_order_release);
@@ -263,20 +242,9 @@ void OsdMenuController::set_update_model(bool has_update, bool can_check, bool c
 
 // Patch an already-open menu with the current model (input thread).
 void OsdMenuController::push_update_model() {
-  bool has_update, can_check, can_quit;
-  std::string status;
-  {
-    std::lock_guard lk(model_mu_);
-    has_update = has_update_;
-    can_check = can_check_;
-    can_quit = can_quit_;
-    status = status_;
-  }
   ScriptParams pm;
-  pm.set("op", std::string_view("upd"))
-      .set("upd_has", has_update)
-      .set("upd_status", status)
-      .set("upd_buttons", osd_update_buttons(has_update, can_check, can_quit));
+  pm.set("op", std::string_view("upd"));
+  add_update_model(pm);
   const std::optional<std::string> r = eval_op(client_, pm);
   if (!r)
     model_dirty_.store(true, std::memory_order_release);  // unanswered: push it again next tick
@@ -286,7 +254,7 @@ void OsdMenuController::push_update_model() {
 
 bool OsdMenuController::update_available() const {
   std::lock_guard lk(model_mu_);
-  return has_update_;
+  return model_.has_update;
 }
 
 void OsdMenuController::on_page_reloaded() {

@@ -115,7 +115,7 @@ def run_stage(stage, logdir, attempts):
 def teardown(logdir):
     """Kill the app on the Deck. Always attempted, never changes the verdict, never silent.
 
-    Goes through lib.sh's `deck_ssh` (DECK_PORT, optional sshpass).
+    Goes through lib.sh's `deck_ssh_batch` (DECK_PORT, optional sshpass).
     """
     host = os.environ.get("DECK_HOST", "")
     if not host:
@@ -123,7 +123,7 @@ def teardown(logdir):
              "deck-ci.py directly, use scripts/deck-ci.sh (or `just deck-ci`); the app may still be "
              "running on the Deck.")
         return
-    script = ('. scripts/lib.sh; deck_ssh -o BatchMode=yes -o ConnectTimeout=5 "$DECK_HOST" '
+    script = ('. scripts/lib.sh; deck_ssh_batch "$DECK_HOST" '
               "'flatpak kill io.github.properrr.deckback 2>/dev/null; "
               "pkill -f deckback-launcher 2>/dev/null; true'")
     with (logdir / "teardown.log").open("wb") as fh:

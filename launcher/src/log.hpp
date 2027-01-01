@@ -6,8 +6,8 @@ namespace deckback {
 
 enum class Level { info, warn, error };
 
-// Configure a size-rotating file sink. Until this is called, logs go to stderr only. A second call
-// reconfigures the sink.
+// Configure a size-rotating file sink. Until this is called, logs go to stderr only, and the first
+// lines are kept and written to the file once it opens. A second call reconfigures the sink.
 //
 //   file_path    absolute path of the active log file (rotated siblings get `.1`, `.2`, … suffixes)
 //   max_bytes    rotate once the active file would exceed this; <=0 disables rotation (unbounded)

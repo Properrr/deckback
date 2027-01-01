@@ -157,16 +157,26 @@ deck_rsync() {
   fi
 }
 
+# deck_ssh that never prompts. BatchMode also turns password authentication off, so it is left out
+# when sshpass supplies the password.
+deck_ssh_batch() {
+  if [ -n "${STEAMDECK_PASSWORD:-}" ] && command -v sshpass >/dev/null 2>&1; then
+    deck_ssh -o ConnectTimeout=5 "$@"
+  else
+    deck_ssh -o ConnectTimeout=5 -o BatchMode=yes "$@"
+  fi
+}
+
 require_deck() {
   [ -n "${DECK_HOST:-}" ] ||
     die_env "No Deck host. Set STEAMDECK_USER/STEAMDECK_IP in .steamdeck_auth (or DECK_HOST in .env)."
-  deck_ssh -o ConnectTimeout=5 -o BatchMode=yes "$DECK_HOST" true 2>/dev/null ||
+  deck_ssh_batch "$DECK_HOST" true 2>/dev/null ||
     die_transport "cannot SSH to '$DECK_HOST' port $DECK_PORT (Developer Mode + sshd + your key on the Deck?)"
 }
 
 # Exits 0 (with a SKIP line) when no Deck is reachable; for recipes meaningless without hardware.
 deck_or_skip() {
-  if [ -z "${DECK_HOST:-}" ] || ! deck_ssh -o ConnectTimeout=5 -o BatchMode=yes "$DECK_HOST" true 2>/dev/null; then
+  if [ -z "${DECK_HOST:-}" ] || ! deck_ssh_batch "$DECK_HOST" true 2>/dev/null; then
     info "SKIP: no Deck reachable (DECK_HOST='${DECK_HOST:-unset}' port ${DECK_PORT})."
     exit "$EX_OK"
   fi
@@ -178,7 +188,7 @@ deck_or_skip() {
 compose_rootless_args() {
   COMPOSE_ROOTLESS=()
   if [ "$CONTAINER_ENGINE" = docker ] \
-      && docker info -f '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
+      && [[ "$(docker info -f '{{.SecurityOptions}}' 2>/dev/null)" == *rootless* ]]; then
     COMPOSE_ROOTLESS=(--user 0:0 -e TAR_OPTIONS=--no-same-owner -e PYTHONPATH=/work/docker/rootless
       -e FLATPAK_BWRAP=/work/docker/rootless/bwrap)
   fi

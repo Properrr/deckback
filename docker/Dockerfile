@@ -16,11 +16,10 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=en_US.UTF-8
 # Mirrored from cobalt/docker/linux/Dockerfile (minus the gcloud CLI) + host tooling for
 # depot_tools / deploy (rsync, ssh, sudo, locales).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git python3 python3-dev xz-utils zstd bzip2 pkgconf jq \
+      ca-certificates curl git python3 python3-dev python3-pip unzip xz-utils zstd bzip2 pkgconf jq \
       gperf gcc-multilib fuse-overlayfs \
       libglib2.0-0 libnss3 libdbus-1-3 libxcomposite1 libxdamage1 libxext6 libxfixes3 \
       libxrandr2 libxtst6 libgbm1 libasound2 libxkbcommon0 libpango-1.0-0 \
-      binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi \
       locales sudo rsync openssh-client \
     && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen \
     && rm -rf /var/lib/apt/lists/*
@@ -59,7 +58,7 @@ USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
       dbus-x11 ffmpeg libatomic1 xvfb xauth xcvt x11-xserver-utils \
       xserver-xorg-core xserver-xorg-video-dummy openbox xcompmgr \
-      libegl1 libegl1-mesa libegl-mesa0 libgbm-dev libglapi-mesa libgles2-mesa libxcomposite-dev \
+      libegl1 libegl1-mesa libegl-mesa0 libgl1-mesa-dri libgbm-dev libglapi-mesa libgles2-mesa libxcomposite-dev \
       libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 USER dev

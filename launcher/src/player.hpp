@@ -3,6 +3,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include "devtools.hpp"
 #include "layers.hpp"
@@ -11,8 +12,8 @@
 
 namespace deckback {
 
-// Host unit installed by scripts/install-idle-nudge.sh; without it SteamOS dims and suspends
-// mid-video and nothing in the sandbox can prevent that.
+// Host unit installed by scripts/install-idle-nudge.sh; without it SteamOS before 3.9 dims and
+// suspends mid-video and nothing in the sandbox can prevent that.
 inline constexpr const char* kKeepAwakeUnit = "deckback-idle-nudge.service";
 
 // Heartbeat file the helper touches in the app's data dir. Used instead of asking systemd, which
@@ -32,7 +33,12 @@ std::string keep_awake_heartbeat_path();
 // missing one.
 UnitState decide_keep_awake(std::optional<long> age_ms, long stale_ms = kKeepAwakeStaleMs);
 
-// Default keep-awake probe: decide_keep_awake() over the heartbeat file.
+// Whether this os-release text names a SteamOS (3.9+) that stays awake by itself while a video
+// plays.
+bool steamos_keeps_awake(std::string_view os_release);
+
+// Default keep-awake probe: Active on such a host, else decide_keep_awake() over the heartbeat
+// file.
 UnitState keep_awake_state();
 
 // On resume, wait until host:port is reachable before nudging the player (timeout_ms 0 = skip).

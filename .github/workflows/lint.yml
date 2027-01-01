@@ -27,7 +27,7 @@ jobs:
         # clang-format is not installed here: preflight bootstraps the pinned version (lib.sh) into a
         # venv. The optional dev libs make CI build every feature; dbus-daemon runs platform_test.
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang python3-venv
-          libsystemd-dev libcurl4-openssl-dev libpulse-dev libxcb1-dev dbus-daemon
+          libsystemd-dev libcurl4-openssl-dev libxcb1-dev dbus-daemon
       - name: preflight (launcher)
         run: ./scripts/preflight.sh launcher
 

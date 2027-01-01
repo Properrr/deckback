@@ -147,7 +147,7 @@ Deliverable: spike findings in `.internal/findings/` (milestone-scoped answers i
 
 ### Phase 2 — Session & lifecycle plumbing (3–4 ED)
 - Launcher shim owning: env, flags, config file (UA, URL, quality caps), log rotation, watchdog restart-on-crash (Leanback expects app restart semantics like a TV).
-- Single-instance lock; deep-link support (`app://<id>` → `youtube.com/tv#/watch?v=<id>`).
+- Single-instance lock; deep-link support (`app://<id>` → `youtube.com/tv#?v=<id>`).
 - Clean exit path: a controller action + Leanback's own Exit menu item → proper shutdown (Steam overlay "Close game" must also not corrupt the profile).
 - **Acceptance:** 50 launch/kill cycles via Steam UI with zero profile corruption.
 
@@ -356,7 +356,7 @@ Name: **Deckback** (Deck + Leanback), app id `io.github.properrr.deckback` (A2).
 - **Standard: C++23.** Small, modern, self-contained codebase.
 - **Compilers: dual-clean.** Clang (≥18) and **GCC 14**, because the Flatpak build uses the `org.freedesktop.Sdk//25.08` toolchain (GCC-based). CI (`just preflight launcher`) builds both with `-Wall -Wextra -Werror`; clang-format is pinned (`CLANG_FORMAT_VERSION` in `scripts/lib.sh`). An ASan+UBSan build is one option away (`DECKBACK_ASAN`).
 - **Build:** CMake ≥ 3.28 + Ninja. Deliberately *not* folded into the GN tree — the launcher rebuilds in seconds and must never require a Chromium checkout to hack on.
-- **Deps (minimal by design):** `libsystemd` (sd-bus for logind/ScreenSaver/portals — systemd is guaranteed on SteamOS), `libcurl` (CDM fetcher, HTTP), `libpulse` (audio), `xcb` (gamescope touch mode), stdlib otherwise; evdev is read with raw ioctls. No Boost/Folly-class deps.
+- **Deps (minimal by design):** `libsystemd` (sd-bus for logind/ScreenSaver/portals — systemd is guaranteed on SteamOS), `libcurl` (CDM fetcher, HTTP), `xcb` (gamescope touch mode), stdlib otherwise; evdev is read with raw ioctls. No Boost/Folly-class deps.
 
 ### 13.3 GN args presets (checked into `args/`)
 

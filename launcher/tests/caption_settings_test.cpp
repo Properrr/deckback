@@ -112,6 +112,26 @@ void test_apply_action_and_persist() {
   fs::remove(path);
 }
 
+// Turning Remember on saves the state captions are in now, not the one from the last remembered
+// run.
+void test_enabling_remember_saves_the_current_state() {
+  const std::string path = tmp_path("deckback_cc_test_remember.json");
+  fs::remove(path);
+  ConfigStore store(path);
+  store.load();
+  CaptionSettings cs(&store, "local", {"system"}, "author_first", false, true, false, "en");
+  cs.set_on(true);
+  assert(!store.has("caption_on"));
+  assert(cs.apply_action("cc.remember=on"));
+
+  ConfigStore reload(path);
+  reload.load();
+  Config c;
+  reload.apply(c);
+  assert(c.caption_remember && c.caption_on);
+  fs::remove(path);
+}
+
 void test_remove_never_empties_the_list() {
   ConfigStore store(tmp_path("deckback_cc_test_rm.json"));
   fs::remove(store.path());
@@ -205,6 +225,7 @@ DECKBACK_TEST_MAIN(caption_settings) {
   test_youtube_mode();
   test_osd_rows_reflect_state();
   test_apply_action_and_persist();
+  test_enabling_remember_saves_the_current_state();
   test_remove_never_empties_the_list();
   test_language_reorder();
   test_picker_starts_with_system();

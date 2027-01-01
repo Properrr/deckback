@@ -38,6 +38,12 @@ function makeEl(tag) {
     getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
     get firstChild() { return node.children[0] || null; },
     appendChild(c) { c.parentNode = node; c.isConnected = true; node.children.push(c); return c; },
+    insertBefore(c, ref) {
+      c.parentNode = node; c.isConnected = true;
+      const i = node.children.indexOf(ref);
+      node.children.splice(i < 0 ? node.children.length : i, 0, c);
+      return c;
+    },
     removeChild(c) { const i = node.children.indexOf(c); if (i >= 0) node.children.splice(i, 1); c.isConnected = false; },
     remove() { if (node.parentNode) node.parentNode.removeChild(node); },
     scrollIntoView() {},
@@ -226,7 +232,33 @@ function exec(S, cmd) { return S.exec(cmd); }
     upd_buttons: [['update.confirm', 'Update now'], ['update.ignore', 'Ignore this version']],
   });
   check(labels().join() === 'update.confirm,update.ignore', 'the deploy pair replaces the check button');
-  check(S.tabs.updates.classList.contains('badge'), 'the Updates tab badges when an update appears');
+  const dots = () => S.tabs.updates.querySelectorAll('.badge').length;
+  check(dots() === 1, 'the Updates tab shows one dot when an update appears, got ' + dots());
+  S.setUpdate({ upd_has: true, upd_status: 'x', upd_buttons: [] });
+  check(dots() === 1, 'a second patch does not add another dot, got ' + dots());
+  S.setUpdate({ upd_has: false, upd_status: 'x', upd_buttons: [] });
+  check(dots() === 0, 'the dot goes when the update does, got ' + dots());
+  check(!S.tabs.updates.classList.contains('badge'), 'the tab itself is never styled as the dot');
+}
+
+// Notes fetched while the menu is open appear in place, above the buttons, and a patch with the same
+// notes keeps the scroll position.
+{
+  const { S } = open({ tab: 'updates', upd_notes: '' });
+  check(!S.notesBox(), 'no notes, no box');
+  const patch = { upd_has: true, upd_status: 'x', upd_buttons: PARAMS.upd_buttons, upd_notes: 'first' };
+  S.setUpdate(patch);
+  check(S.notesBox() && S.notesBox().__inner.textContent === 'first', 'late notes appear');
+  const kids = S.panels.updates.children;
+  check(kids[kids.length - 1].className === 'actions', 'the buttons stay last');
+  exec(S, 'down');
+  const off = S.notesBox().__off;
+  S.setUpdate(patch);
+  check(off > 0 && S.notesBox().__off === off, 'the same notes keep the scroll position');
+  S.setUpdate(Object.assign({}, patch, { upd_notes: 'second' }));
+  check(S.notesBox().__inner.textContent === 'second' && S.notesBox().__off === 0, 'new notes start at the top');
+  S.setUpdate(Object.assign({}, patch, { upd_notes: '' }));
+  check(!S.notesBox(), 'cleared notes remove the box');
 }
 
 // A patch aimed at a menu that is gone answers 'gone' (the launcher then clears its captured
@@ -274,6 +306,20 @@ function exec(S, cmd) { return S.exec(cmd); }
   check(exec(S, 'right') === 'apply:brw.previews=live', 'an edit answers with the brw verdict');
   check(exec(S, 'right') === 'apply:brw.previews=off', 'and walks the options');
   check(exec(S, 'right') === 'apply:brw.previews=animated', 'and wraps');
+}
+
+// A page redraw can detach the menu; the keep-alive puts it back, so input stays captured meanwhile.
+// Without one the menu is lost and input must be released.
+for (const kept of [true, false]) {
+  installDom();
+  global.MutationObserver = global.window.MutationObserver;
+  if (kept) (0, eval)(fs.readFileSync(path.join(path.dirname(SCRIPT), 'keep_alive.js'), 'utf8'));
+  const fn = eval(body);
+  fn(Object.assign({}, PARAMS));
+  global.window.__dbOSD.root.remove();
+  const want = kept ? 'consumed' : 'gone';
+  const got = fn({ op: 'cmd', cmd: 'tab_next' });
+  check(got === want, 'a command to a detached menu (kept: ' + kept + ') answers ' + want + ', got ' + got);
 }
 
 if (failures) {

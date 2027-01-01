@@ -50,6 +50,21 @@ std::string msg(int n) {
   return buf;
 }
 
+// Lines logged before the first log_init reach the file. Must run first.
+void test_early_lines_reach_the_file() {
+  warn("before the sink #000001#");
+  const fs::path base = scratch("early") / "deckback.log";
+  assert(log_init(base.string(), 0, 1, /*also_stderr=*/false));
+  info("after the sink #000002#");
+  const auto lines = read_lines(base);
+  assert(lines.size() == 2 && seq_of(lines[0]) == 1 && seq_of(lines[1]) == 2);
+  // Only once: a reconfigured sink does not repeat them.
+  const fs::path second = scratch("early2") / "deckback.log";
+  assert(log_init(second.string(), 0, 1, /*also_stderr=*/false));
+  assert(read_lines(second).empty());
+  log_shutdown();
+}
+
 // Rotation keeps a bounded history and never loses a line inside the retained window.
 void test_rotation_bounded_and_lossless() {
   fs::path dir = scratch("rot");
@@ -186,6 +201,7 @@ DECKBACK_TEST_MAIN(log) {
   fs::remove_all(g_root);
   fs::create_directories(g_root);
 
+  test_early_lines_reach_the_file();
   test_rotation_bounded_and_lossless();
   test_truncate_no_history();
   test_rotation_disabled();

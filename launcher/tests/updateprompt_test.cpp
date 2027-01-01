@@ -15,6 +15,7 @@
 
 #include "harness.hpp"
 #include "osdmenu.hpp"
+#include "util.hpp"
 
 using namespace deckback;
 
@@ -70,6 +71,17 @@ static void test_parse_and_summarize() {
   // Clamp: a tiny budget truncates and marks it.
   const ChangelogView clamped = summarize_releases(notes, "0.0.3", 8);
   assert(clamped.notes.size() <= 8 + 4);  // 8 + the "\n…" marker (… is 3 UTF-8 bytes)
+
+  // The clamp never cuts a character in half: half a character makes the CDP message invalid.
+  const std::vector<ReleaseNote> bullets = {{"0.0.6", "", "- one\n- two\n- three"}};
+  const std::string whole = release_notes_for(bullets, "0.0.6", 4000);
+  for (std::size_t max = 1; max < whole.size(); ++max) {
+    std::string want = whole;
+    clip_utf8(want, max);
+    want += "\n\xE2\x80\xA6";
+    assert(release_notes_for(bullets, "0.0.6", max) == want);
+    assert(summarize_releases(bullets, "0.0.5", max).notes == want);
+  }
 
   // Malformed JSON must not crash and yields nothing usable.
   assert(parse_github_releases("not json at all").empty());
@@ -130,29 +142,10 @@ static void test_notes_to_plain() {
 }
 
 static void test_decision() {
-  // A brand-new commit: show both.
-  NotifyDecision d = decide_notification("cccc", "", "");
-  assert(d.show_card && d.show_dot);
-
-  // Card already shown for this commit, dot not dismissed: dot only.
-  d = decide_notification("cccc", "cccc", "");
-  assert(!d.show_card && d.show_dot);
-
-  // Dot dismissed but card unseen: card only.
-  d = decide_notification("cccc", "", "cccc");
-  assert(d.show_card && !d.show_dot);
-
-  // Both recorded for this commit: nothing auto-surfaces.
-  d = decide_notification("cccc", "cccc", "cccc");
-  assert(!d.show_card && !d.show_dot);
-
-  // A NEWER commit re-arms both even though older ones were shown/dismissed.
-  d = decide_notification("dddd", "cccc", "cccc");
-  assert(d.show_card && d.show_dot);
-
-  // No commit at all: surface nothing.
-  d = decide_notification("", "", "");
-  assert(!d.show_card && !d.show_dot);
+  assert(show_update_dot("cccc", ""));       // new
+  assert(!show_update_dot("cccc", "cccc"));  // ignored
+  assert(show_update_dot("dddd", "cccc"));   // newer than the ignored one
+  assert(!show_update_dot("", ""));          // nothing available
 }
 
 static void test_markers() {
@@ -161,16 +154,12 @@ static void test_markers() {
   fs::remove_all(dir);
   const std::string sdir = dir.string();
 
-  const std::string card_path = update_card_marker_path(sdir);
   const std::string dot_path = update_dot_marker_path(sdir);
-  assert(card_path != dot_path);
 
   // Absent -> "".
-  assert(read_update_marker(card_path).empty());
+  assert(read_update_marker(dot_path).empty());
 
   // Round-trip (write creates the dir).
-  assert(write_update_marker(card_path, "commitABCD"));
-  assert(read_update_marker(card_path) == "commitABCD");
   assert(write_update_marker(dot_path, "commitEFGH"));
   assert(read_update_marker(dot_path) == "commitEFGH");
 

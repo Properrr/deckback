@@ -44,6 +44,16 @@ static void test_ascii_lower() {
   assert(ascii_lower("\xC3\x84") == "\xC3\x84");
 }
 
+static void test_clip_utf8() {
+  std::string s = "ab\xE2\x80\xA2z";  // a, b, a 3-byte bullet, z
+  for (const auto& [max, want] : std::vector<std::pair<std::size_t, std::string>>{
+           {0, ""}, {2, "ab"}, {3, "ab"}, {4, "ab"}, {5, "ab\xE2\x80\xA2"}, {6, s}, {99, s}}) {
+    std::string t = s;
+    assert(clip_utf8(t, max) == (max < s.size()));
+    assert(t == want);
+  }
+}
+
 static void test_test_bit() {
   unsigned long arr[2] = {0, 0};
   arr[0] |= 1UL << 3;
@@ -63,6 +73,7 @@ DECKBACK_TEST_MAIN(util) {
   test_split_whitespace();
   test_js_string_escape();
   test_ascii_lower();
+  test_clip_utf8();
   test_test_bit();
   test_mono_ms_monotonic();
   std::puts("util_test: OK");

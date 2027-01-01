@@ -108,8 +108,6 @@ std::string overlay_js(const std::vector<ControlRow>& rows, std::string_view tit
       "overlay", ScriptParams().set("title", title).set("footer", footer).set("rows", pairs));
 }
 
-std::string overlay_hide_js() { return ScriptLibrary::instance().render("overlay_hide"); }
-
 std::string first_run_marker_path(std::string_view state_dir) {
   // Versioned: when the controls change materially, bump the suffix and every existing user sees
   // the card once more.

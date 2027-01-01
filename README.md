@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="#-install--play-on-steam-deck"><img alt="Install: Flatpak" src="https://img.shields.io/badge/install-Flatpak-4fd1c5?logo=flatpak&logoColor=white"></a>
-  <img alt="Platform: Steam Deck Game Mode" src="https://img.shields.io/badge/Steam%20Deck-Game%20Mode-1a9fce?logo=steamdeck&logoColor=white">
+  <a href="#-install--play-on-steam-deck"><img alt="Install: Flatpak" src="https://img.shields.io/badge/install-Flatpak-08786e?logo=flatpak&logoColor=white"></a>
+  <img alt="Platform: Steam Deck Game Mode" src="https://img.shields.io/badge/Steam%20Deck-Game%20Mode-132944?logo=steamdeck&logoColor=white">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue">
   <img alt="Status: pre-alpha" src="https://img.shields.io/badge/status-pre--alpha-e8c15a">
 </p>
@@ -18,8 +18,8 @@ navigation, hardware-decoded playback, and clean sleep/resume — aiming for PS5
 handheld.
 
 <p align="center">
-  <img src="flatpak/assets/screenshots/01-home.png" alt="Home screen" width="32%">
-  <img src="flatpak/assets/screenshots/02-controls.png" alt="On-screen controller map" width="32%">
+  <img src="flatpak/assets/screenshots/01-home.png" alt="Illustrated home screen with a Continue watching row" width="32%">
+  <img src="flatpak/assets/screenshots/02-controls.png" alt="Steam Deck controller guide" width="32%">
   <img src="flatpak/assets/screenshots/03-features.png" alt="Feature highlights" width="32%">
 </p>
 <p align="center"><sub>Illustrative UI — Deckback renders the real living-room web app.</sub></p>
@@ -109,9 +109,9 @@ curl -fsSL https://properrr.github.io/deckback/install.sh | bash
 ```
 
 That installs Deckback from our repo (so it **auto-updates**), grants the gamepad the access it
-needs, and adds the **Steam tile with full library artwork** — no manual steps. It will ask you to
-**fully close Steam** for the library edit (it waits, and backs up your shortcuts first). When it
-finishes, return to Game Mode and Deckback is in your library. *(Verified end-to-end on-device.)*
+needs, and adds the **Steam tile with full library artwork** — no manual steps. Steam has to
+**close** for the library edit: the installer asks, backs up your shortcuts, and reopens Steam. When it
+finishes, return to Game Mode and Deckback is in your library.
 
 - Needs **flatpak ≥ 1.16** (SteamOS 3.5+ ships it); the installer checks and stops early otherwise.
 - First run pulls the `org.freedesktop.Platform` 25.08 runtime from Flathub (a few minutes).

@@ -67,7 +67,6 @@ Why this shape:
 │      │                                                             │
 │      ├─ evdev gamepad ─► CDP key events                            │
 │      ├─ logind/sd-bus ─► suspend/resume + idle-inhibit             │
-│      ├─ libpulse ──────► audio un-mute repair                     │
 │      └─ XCB ───────────► gamescope touch mode (hover/passthrough) │
 └──────────────────────────────────────────────────────────────────┘
         ▲                                    ▲
@@ -81,7 +80,7 @@ Why this shape:
    **C++17**, Chromium's hermetic Clang + in-tree libc++.
 2. **`launcher/`** — a standalone C++ shim with its own CMake build, no Chromium checkout needed.
    Out-of-tree toolchain: **C++23**, must build clean on Clang ≥18 **and** GCC 14, `-Werror`.
-   Minimal deps: libsystemd, libcurl, libpulse, libxcb. Everything below in §4 lives here.
+   Minimal deps: libsystemd, libcurl, libxcb. Everything below in §4 lives here.
 3. **`config/`** — `app.json` (UA/URL/quality/keymap, hot-swappable) plus injected page scripts in
    `config/scripts/` (`av1_steering.js`, `no_pointer.js`, `touch_gestures.js`, `osd.js`, …) and
    the `steam_input.vdf` controller template.
@@ -108,7 +107,8 @@ Two facts about the stock `content_shell` shape the design:
 - It **ignores `--user-agent`** (hardcodes a Chrome UA) and takes the start URL positionally. So the
   launcher boots the engine on **`about:blank`** with a remote-debugging port, then sets the TV UA
   and navigates *over CDP* before the first real load.
-- Its real data-dir switch is **`--data-path`**, not `--user-data-dir` (which it silently ignores).
+- Since M138 its data-dir switch is **`--user-data-dir`**. The launcher still passes `--data-path`,
+  which the engine ignores, so the profile is the engine's default (§4, *Persistent profile*).
 
 **`launcher/src/devtools.cpp`** is the keystone: a **dependency-free CDP client** — raw sockets
 plus a hand-rolled RFC 6455 WebSocket — that discovers the page target and runs `Runtime.evaluate`,
@@ -263,29 +263,30 @@ cycles and on **every** resume the app was alive with `currentTime` advanced, au
 the screen undimmed. `rtcwake` bypasses logind, so soak never sends `PrepareForSleep`; the
 launcher's own hooks were verified by two power-button sleeps (*2026-10-21*), each logging
 `PrepareForSleep(false)` → network reachable → resume nudge sent, with the video advancing after.
-Before sleep the video is paused and its position logged. The engine closes its DevTools socket as
+Before sleep the video is paused and its position logged; only a video paused this way is resumed. The engine closes its DevTools socket as
 the sleep starts, so the pause retries once on a fresh session (verified on two power-button sleeps,
 *2026-10-21*).
 
-### Audio recovery ✅ Verified
+### Audio recovery 🟡 Implemented (an earlier version ✅ verified)
 Chromium audio goes through PipeWire's Pulse socket. SteamOS sometimes leaves Deckback's stream
-muted, and the sandbox is denied mute changes (`Access denied`). `audio.cpp` finds Deckback's own
-sink-input via libpulse and unmutes it; because the in-sandbox call is denied, a **host-side user
-service** (installed by `scripts/install-audio-repair.sh`) scoped to Deckback's sink-input does the
-actual repair. *Verified 2026-07-09:* a live muted stream recovered to `Mute: no`.
+muted, and the sandbox is denied mute changes (`Access denied`), so a **host-side user service**
+(installed by `scripts/install-audio-repair.sh`) unmutes Deckback's sink-input, and only that one.
+*Verified 2026-07-09:* a live muted stream recovered to `Mute: no`. The service has since moved from
+polling to PulseAudio events, which has not run on a Deck.
 
 ### Watchdog / restart 🟡 Implemented
 `watchdog.cpp` forks + `execv`s the engine, `waitpid`s it, and restarts on crash within a rate
 limit (`max_restarts_per_minute`, default 5). `SIGINT`/`SIGTERM` forwards `SIGTERM` to the child
-and exits 0, so Steam's "Close game" is clean. Unit-tested; the real Game-Mode close path and the
+and exits 0, so Steam's "Close game" is clean; an engine still running 5 s later is killed. Unit-tested; the real Game-Mode close path and the
 50-cycle stability gate have not run on a Deck.
 
 ### Persistent profile + deep link ✅ Verified
-The Chromium profile resolves to the Flatpak's durable data dir
-(`~/.var/app/io.github.properrr.deckback/data/…/profile`) and is passed as `--data-path`;
-`profile.cpp` does staged atomic migration of a legacy profile without overwriting a durable one.
+The Chromium profile lives in the Flatpak's durable config dir
+(`~/.var/app/io.github.properrr.deckback/config/content_shell`), the engine's default since M138
+ignores the `--data-path` the launcher passes; `profile.cpp` does staged atomic migration of a legacy profile without overwriting a durable one.
 *Verified 2026-07-09:* sign-in survived a rebuilt-Flatpak reinstall + relaunch. `app://<video-id>`
-deep links rewrite to a Leanback watch route (*verified 2026-07-08*).
+deep links open `/tv#?v=<id>`, which Leanback rewrites to its `#/watch?v=<id>` route
+(*verified 2026-07-08*).
 
 ### First-run controls card + toast/haptic 🟡 Implemented
 `onboarding.cpp` injects a one-shot DOM card listing the control mapping, **derived from the live

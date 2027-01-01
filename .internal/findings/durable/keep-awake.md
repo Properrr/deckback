@@ -1,10 +1,32 @@
 ---
 topic: steamdeck-keep-awake
-status: SOLVED (host-side uinput helper) — verified on-Deck (OLED) 2026-07-11, re-verified through a
+status: SteamOS 3.9+ needs nothing (OLED, 2026-12-31). Before 3.9: SOLVED (host-side uinput helper) — verified on-Deck (OLED) 2026-07-11, re-verified through a
   full deploy cycle 2026-07-23 (screen stayed lit past the Steam timer during playback).
 ---
 
 # Keeping the Deck awake during playback (screen-off / auto-suspend)
+
+## SteamOS 3.9: no helper needed (OLED, 2026-12-31)
+
+SteamOS 3.9.10, gamescope 3.16.30.2, Deckback 0.0.12, **on battery** (dim 60 s, suspend 300 s), helper
+stopped, launcher holding its logind `idle` block:
+
+| Phase | Result |
+|---|---|
+| Video playing, 370 s | no dim, no screensaver, no suspend; video advanced throughout |
+| Then paused (control) | dimmed at 72 s |
+
+On AC with nothing playing, the same Deck dimmed and showed Steam's screensaver. So the launcher treats
+SteamOS >= 3.9 (`/run/host/os-release`) as awake and does not warn about the helper.
+
+- **Not isolated:** *what* Steam reacts to. The logind `idle` block is the likely signal, but no run
+  played a video without it, so do not remove it.
+- Steam now also owns `org.freedesktop.ScreenSaver` on the session bus in Game Mode, and `Inhibit`
+  returns a cookie. Whether it holds the screen is untested; we do not call it.
+- Only 3.9.10 on the OLED was tested. Valve announced the change in the Steam client of 2026-10-13, so
+  3.9 with an older client may still dim.
+
+**Everything below was measured on SteamOS 3.8.x** and still applies there.
 
 SteamOS Game Mode dims the screen and auto-suspends after a few minutes with no **controller** input;
 video playback does **not** count as activity to it. The shortest sleep timer selectable in Steam
@@ -19,7 +41,7 @@ Nothing reachable from inside the Flatpak sandbox can inhibit gamescope/Steam's 
   keep it anyway, purely as the `"playback active"` signal the helper gates on.
 - **logind `sleep`-block inhibitor** — DOES stop the suspend, but also blocks a *deliberate*
   power-button sleep, and never stops the screen blanking. Not shipped.
-- **`org.freedesktop.ScreenSaver`** — no such service in Game Mode.
+- **`org.freedesktop.ScreenSaver`** — no such service in Game Mode on 3.8.
 - **XDG `org.freedesktop.portal.Inhibit`** — not implemented by gamescope's portal backend.
 - **`/dev/uinput` from the sandbox** — absent (`--device=input` grants `/dev/input/*`, not uinput).
 - **libei / gamescope EIS (`gamescope-0-ei`)** — reachable from the sandbox (bind

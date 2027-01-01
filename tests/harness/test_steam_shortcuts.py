@@ -109,6 +109,64 @@ class Add(unittest.TestCase):
 
 
 
+class AddForEveryUser(unittest.TestCase):
+    """`add` without --vdf, against a throwaway HOME."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        env = mock.patch.dict(os.environ, {"HOME": self.tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+        self.userdata = os.path.join(self.tmp.name, ".local", "share", "Steam", "userdata")
+
+    def vdf(self, user):
+        return os.path.join(self.userdata, user, "config", "shortcuts.vdf")
+
+    def users(self, *names):
+        for n in names:
+            os.makedirs(os.path.dirname(self.vdf(n)))
+
+    def test_every_user_gets_the_tile_and_user_0_does_not(self):
+        self.users("0", "111", "222")
+        ss.dump_shortcuts(self.vdf("222"), "shortcuts", [])  # one user has non-Steam games already
+        self.assertEqual(ss.cmd_add(_add_args("")), 0)
+        for user in ("111", "222"):
+            entries = _matching(self.vdf(user))
+            self.assertEqual(len(entries), 1, user)
+            self.assertIn(os.sep + user + os.sep, ss._entry_field(entries[0], "icon"))
+        self.assertFalse(os.path.exists(self.vdf("0")))
+
+    def test_an_unreadable_file_is_left_alone_and_does_not_stop_the_other_users(self):
+        self.users("100", "200", "300")
+        damaged = {"100": b"", "300": b"\x00shortcuts\x00\x01trunc"}
+        for user, data in damaged.items():
+            with open(self.vdf(user), "wb") as f:
+                f.write(data)
+        assets = os.path.join(self.tmp.name, "assets")
+        os.makedirs(assets)
+        with open(os.path.join(assets, "icon.png"), "wb") as f:
+            f.write(b"png")
+        self.assertEqual(ss.cmd_add(_add_args("")), 0)
+        self.assertEqual(ss.cmd_art(argparse.Namespace(vdf="", assets=assets, appname="Deckback")), 0)
+        self.assertEqual(len(_matching(self.vdf("200"))), 1)
+        self.assertEqual(ss.cmd_remove(argparse.Namespace(vdf="", appname="Deckback", keep_last=False,
+                                                          force=True)), 0)
+        self.assertEqual(_matching(self.vdf("200")), [])
+        for user, data in damaged.items():
+            with open(self.vdf(user), "rb") as f:
+                self.assertEqual(f.read(), data)
+
+    def test_only_unreadable_files_is_a_failure(self):
+        self.users("100")
+        open(self.vdf("100"), "wb").close()
+        self.assertEqual(ss.cmd_add(_add_args("")), 3)
+
+    def test_no_signed_in_user_is_an_environment_failure(self):
+        self.users("0")
+        self.assertEqual(ss.cmd_add(_add_args("")), 3)
+
+
 class Layout(unittest.TestCase):
     """`layout` against a throwaway Steam directory."""
 

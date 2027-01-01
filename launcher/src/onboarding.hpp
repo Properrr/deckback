@@ -43,10 +43,9 @@ std::string action_label(std::string_view value);
 // notice the page removing it, so the two must not drift.
 inline constexpr const char* kOverlayElementId = "__deckback_help";
 
-// The JS that draws the modal card, and the JS that removes it. Pure, so the escaping is testable.
+// The JS that draws the modal card. Pure, so the escaping is testable.
 std::string overlay_js(const std::vector<ControlRow>& rows, std::string_view title,
                        std::string_view footer);
-std::string overlay_hide_js();
 
 // Where the "already shown" marker lives, and the two operations on it. Versioned in the filename:
 // when the controls change materially, bump it and every user sees the card once more.

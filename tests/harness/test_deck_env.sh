@@ -63,6 +63,18 @@ else
   bad "lib.sh no longer has 'export DECK_HOST DECK_PORT' — children will not see the Deck"
 fi
 
+echo "── a password-only Deck is reachable ──"
+# BatchMode=yes disables password authentication, so it must be absent when sshpass supplies one.
+stub="$(mktemp -d)"
+printf '#!/bin/sh\nshift 2; exec "$@"\n' >"$stub/sshpass"
+printf '#!/bin/sh\ncase "$*" in *BatchMode=yes*) exit 255 ;; esac\n' >"$stub/ssh"
+chmod +x "$stub/sshpass" "$stub/ssh"
+got="$(PATH="$stub:$PATH" with_auth deck 10.0.0.5 22 'STEAMDECK_PASSWORD=x; require_deck && echo up')"
+[ "$got" = up ] && ok "require_deck connects with a password" || bad "require_deck refused a password"
+got="$(PATH="$stub:$PATH" with_auth deck 10.0.0.5 22 'require_deck && echo up')"
+[ -z "$got" ] && ok "without a password it never prompts" || bad "BatchMode is missing without a password"
+rm -rf "$stub"
+
 echo
 echo "test_deck_env: ${pass} passed, ${fail} failed"
 [ "$fail" -eq 0 ] || exit 1

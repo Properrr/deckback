@@ -426,8 +426,8 @@ class PortalUpdater final : public Updater {
         return true;
       case UpdatePermission::Unset:
       case UpdatePermission::Ask:
-        // Don't start a second blocking call after stop().
-        if (!running_.load()) return false;
+        // Don't start a second blocking call after stop(). A selftest never starts the loop.
+        if (started_ && !running_.load()) return false;
         if (grant_update_permission(app_id)) {
           info("updater: pre-granted self-update consent (" + std::string(kPermTable) + "/" +
                kPermUpdatesId + "=yes) — Game Mode has no Access portal for the consent dialog");
@@ -545,32 +545,8 @@ class PortalUpdater final : public Updater {
     return true;
   }
 
-  // Sleep up to ms, waking at once on a stop() nudge. Returns running_.
-  bool wait_backoff(std::uint64_t ms) {
-    wake_.wait(ms);
-    return running_.load();
-  }
-
-  // establish() with exponential backoff until reconnect_should_give_up. Returns false on give-up
-  // or stop().
   bool establish_with_retry() {
-    while (running_.load()) {
-      if (establish()) {
-        last_connect_ms_ = mono_ms();
-        return true;
-      }
-      if (reconnect_should_give_up(++reconnect_failures_)) {
-        warn(
-            "updater: could not reach the Flatpak portal after repeated tries — self-update "
-            "inactive until next launch");
-        return false;
-      }
-      const std::uint64_t delay = reconnect_delay_ms(reconnect_failures_ - 1);
-      warn("updater: update monitor unavailable (attempt " + std::to_string(reconnect_failures_) +
-           ") — retrying in " + std::to_string(delay / 1000) + "s");
-      if (!wait_backoff(delay)) return false;
-    }
-    return false;
+    return link_.connect("updater: update monitor", [this] { return establish(); });
   }
 
   void run() {
@@ -578,6 +554,10 @@ class PortalUpdater final : public Updater {
       info("updater: watching for updates to this app via the Flatpak portal");
       loop();
     }
+    if (running_.load())
+      warn(
+          "updater: could not reach the Flatpak portal after repeated tries — self-update inactive "
+          "until next launch");
     running_.store(false);  // on every exit path
   }
 
@@ -585,25 +565,11 @@ class PortalUpdater final : public Updater {
   bool pump_pending() { return bus_pump(bus_); }
 
   void loop() {
-    reconnect_failures_ = 0;  // a fresh, healthy connection: full retry budget for the first drop
     while (running_.load()) {
       if (!pump_pending()) {
-        // The bus dropped. A link that stayed up kReconnectStableMs earns a fresh retry budget; a
-        // flapping one keeps counting toward give-up.
-        const bool was_stable = (mono_ms() - last_connect_ms_) >= kReconnectStableMs;
         warn("updater: session bus error — attempting to reconnect");
         teardown_bus();
-        if (was_stable) {
-          reconnect_failures_ = 0;
-        } else if (reconnect_should_give_up(++reconnect_failures_)) {
-          warn(
-              "updater: the Flatpak portal connection keeps dropping — self-update inactive "
-              "until next launch");
-          return;
-        } else if (!wait_backoff(reconnect_delay_ms(reconnect_failures_ - 1))) {
-          return;  // stop() during the flap backoff
-        }
-        if (!establish_with_retry()) return;  // exhausted or stopped -> inert
+        if (!link_.lost() || !establish_with_retry()) return;  // exhausted or stopped -> inert
         info("updater: reconnected to the Flatpak portal — watching again");
         continue;
       }
@@ -614,7 +580,7 @@ class PortalUpdater final : public Updater {
         reestablish_monitor_ = false;
         info("updater: flatpak-portal restarted — re-creating the update monitor");
         if (establish_monitor()) {
-          last_connect_ms_ = mono_ms();
+          link_.mark_connected();
         } else {
           warn("updater: could not re-create the monitor after the portal restart — reconnecting");
           teardown_bus();
@@ -765,14 +731,13 @@ class PortalUpdater final : public Updater {
   std::string monitor_path_;
   WakePipe wake_;  // stop()/request_update() nudge the loop thread
   std::atomic<bool> running_{false};
+  Reconnector link_{wake_, running_};  // loop thread
   bool started_ = false;
   std::atomic<bool> confirm_requested_{false};  // set by request_update() (UI thread), read by loop
   bool want_update_ = false;
   bool updating_ = false;
   bool seeded_ = false;               // consent seeded once per session (reconnects skip it)
   bool reestablish_monitor_ = false;  // set by on_name_owner_changed, handled in loop()
-  unsigned reconnect_failures_ = 0;   // consecutive failed (re)connects; reset by a stable link
-  long last_connect_ms_ = 0;          // mono_ms() of the last successful establish (stability gate)
   bool live_ = false;
   bool deploy_terminal_ = false;
   UpdateProgress deploy_result_ = UpdateProgress::Unknown;

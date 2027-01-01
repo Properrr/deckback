@@ -11,8 +11,8 @@
     "steer_av1_unsupported": true,
     "prefer_codecs": ["vp9", "h264"]
   },
-  "mic_autogrant": true,
-  "$comment_mic": "mic_autogrant: grant microphone access to the app origin only, so no permission prompt appears in Game Mode.",
+  "mic_autogrant": false,
+  "$comment_mic": "mic_autogrant: grant microphone access to the app origin only, so no permission prompt appears in Game Mode. Off: nothing uses the microphone.",
   "cdm_url": "",
   "cdm_sha256": "",
   "$comment_cdm": "Opt-in Widevine CDM fetch. Empty (the default) means never fetch; the launcher only uses a CDM already installed. To opt in, set cdm_url to a libwidevinecdm.so you trust and cdm_sha256 to its SHA-256; the launcher refuses a file whose hash does not match. Only DRM/paid content needs it.",
@@ -29,7 +29,7 @@
     "$comment": "While a video plays the launcher holds a logind idle inhibitor, polling play state over DevTools every devtools_poll_ms (needs remote_debugging_port). On resume it waits up to resume_online_timeout_ms (0 = don't wait) for resume_probe_host:resume_probe_port to accept a connection before resuming playback.",
     "devtools_poll_ms": 1000,
     "keep_awake_warn": true,
-    "$comment_keep_awake": "SteamOS dims and suspends mid-video unless the host-side helper deckback-idle-nudge.service is running (`just idle-nudge`). When keep_awake_warn is true, the launcher checks for it once on the first playback and shows a one-time toast if it is not active; it stays silent if it cannot tell. Set false to suppress the toast.",
+    "$comment_keep_awake": "SteamOS before 3.9 dims and suspends mid-video unless the host-side helper deckback-idle-nudge.service is running (`just idle-nudge`). When keep_awake_warn is true, the launcher checks for it once on the first playback and shows a one-time toast if it is not active; it stays silent on SteamOS 3.9+ or if it cannot tell. Set false to suppress the toast.",
     "resume_probe_host": "www.youtube.com",
     "resume_probe_port": 443,
     "resume_online_timeout_ms": 8000,
@@ -45,7 +45,7 @@
     "log_max_files": 5,
     "log_mirror_stderr": true
   },
-  "$comment_cobalt_flags": "Hardware decode (M138): VA-API needs BOTH --enable-features=VaapiVideoDecodeLinuxGL AND --use-angle=gl; with only the feature, ANGLE stays on Vulkan and decode silently falls back to software. After any Cobalt bump, re-confirm with the PIXEL check (a composited screenshot through tests/deck/lib/probes.py:video_corruption_verdict, never the decoder name or corruptedVideoFrames alone) and revert to software decode if it regresses. Do NOT add --ignore-gpu-blocklist or VaapiIgnoreDriverChecks: they change no decoder selection and only suppress real driver checks. See findings durable/hardware.md.",
+  "$comment_cobalt_flags": "Hardware decode (M138): VA-API needs BOTH --enable-features=VaapiVideoDecodeLinuxGL AND --use-angle=gl; with only the feature, ANGLE stays on Vulkan and decode silently falls back to software. After any Cobalt bump, re-confirm with the PIXEL check (a composited screenshot through tests/deck/lib/probes.py:video_corruption_verdict, never the decoder name or corruptedVideoFrames alone) and revert to software decode if it regresses. Do NOT add --ignore-gpu-blocklist or VaapiIgnoreDriverChecks: they change no decoder selection and only suppress real driver checks. See findings durable/hardware.md. MediaSourceChangeType: Cobalt 27.lts.30 hides SourceBuffer.changeType (switching codec mid-video) unless it is enabled.",
   "cobalt_flags": [
     "--ozone-platform=x11",
     "--force-device-scale-factor=1",
@@ -53,6 +53,7 @@
     "--content-shell-hide-toolbar",
     "--content-shell-host-window-size=1280x800",
     "--enable-features=VaapiVideoDecodeLinuxGL",
+    "--enable-blink-features=MediaSourceChangeType",
     "--use-angle=gl"
   ],
   "keymap": {
