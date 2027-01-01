@@ -10,7 +10,10 @@ check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails
 
 site="$root/site"; bin="$root/bin"
 mkdir -p "$site" "$bin"
-cp scripts/steam_shortcuts.py config/steam_input.vdf "$site/"
+cp config/steam_input.vdf "$site/"
+# An empty process table: the helper must not see a Steam that runs on this computer.
+mkdir "$root/proc"
+sed "s|/proc|$root/proc|g" scripts/steam_shortcuts.py >"$site/steam_shortcuts.py"
 cp -R flatpak/assets/steam "$site/steam"
 cat >"$bin/flatpak" <<'S'
 #!/usr/bin/env bash
