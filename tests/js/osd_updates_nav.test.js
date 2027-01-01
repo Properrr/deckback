@@ -308,6 +308,20 @@ function exec(S, cmd) { return S.exec(cmd); }
   check(exec(S, 'right') === 'apply:brw.previews=animated', 'and wraps');
 }
 
+// A page redraw can detach the menu; the keep-alive puts it back, so input stays captured meanwhile.
+// Without one the menu is lost and input must be released.
+for (const kept of [true, false]) {
+  installDom();
+  global.MutationObserver = global.window.MutationObserver;
+  if (kept) (0, eval)(fs.readFileSync(path.join(path.dirname(SCRIPT), 'keep_alive.js'), 'utf8'));
+  const fn = eval(body);
+  fn(Object.assign({}, PARAMS));
+  global.window.__dbOSD.root.remove();
+  const want = kept ? 'consumed' : 'gone';
+  const got = fn({ op: 'cmd', cmd: 'tab_next' });
+  check(got === want, 'a command to a detached menu (kept: ' + kept + ') answers ' + want + ', got ' + got);
+}
+
 if (failures) {
   console.error(failures + ' failure(s)');
   process.exit(1);

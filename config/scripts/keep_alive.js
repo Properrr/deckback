@@ -1,5 +1,6 @@
 // Keep-alive for launcher overlays, injected at document-start. Leanback swaps page content and can
 // detach our nodes: __dbKeepAlive(node) re-appends one whenever that happens, until __dbDropAlive(node).
+// __dbKeptAlive(node) tells whether it will come back.
 (function () {
   var kept = [];
   var observer = null;
@@ -16,6 +17,9 @@
       });
       observer.observe(document.documentElement, { childList: true });
     } catch (_) {}
+  };
+  window.__dbKeptAlive = function (node) {
+    return !!observer && kept.indexOf(node) !== -1;
   };
   window.__dbDropAlive = function (node) {
     var i = kept.indexOf(node);
