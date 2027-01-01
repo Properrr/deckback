@@ -472,8 +472,8 @@ Leanback's Settings screen. Every Tier 1/2 item that starts must trace back to a
       trackpad check, and a fresh `capture-deck-baseline.sh`.
 - [x] **Engine bump within 27.lts** to `27.lts.30` (`milestones/m138.md`), 2026-12-31.
 - [ ] **60 fps video shows 36 fps under Steam's frame limit** (`milestones/m138.md`): the test Deck has a
-      36 fps limit for every game, so the panel runs at 72 Hz. Not an app fault; re-measure with the limit
-      off. Open: should the app say so, or ask gamescope for 60 Hz, when a limit halves a 60 fps video?
+      36 fps limit for every game, so the panel runs at 72 Hz. Not an app fault: at 60 the drops stop. Open:
+      should the app show a hint when a limit halves a 60 fps video? Do not override the limit.
 - [ ] **L2 tests that mislead:** `test_right_stick_scrolls_focus` releases the stick before the launcher
       repeats (held for 1 s it works, OLED 2026-12-31); `test_error_page_renders_and_focuses_retry` cannot
       pass with a working network; `test_controls_row_flips_the_trackpad_flag_in_the_page` assumes the
