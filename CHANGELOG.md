@@ -11,6 +11,7 @@ minor versions may include breaking changes.
 ### Changed
 - **New look:** a new logo, app icon and Steam library artwork. If you already have Deckback in Steam, run
   the one-line installer again to get the new artwork there.
+- **Newer browser engine** (Cobalt 27.lts.30), with five months of security and stability fixes.
 - **Less background work.** The audio helper now waits for sound changes instead of checking every two
   seconds, and Deckback no longer runs its own copy. If you installed the helper, install it again to
   get this.

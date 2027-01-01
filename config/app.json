@@ -45,7 +45,7 @@
     "log_max_files": 5,
     "log_mirror_stderr": true
   },
-  "$comment_cobalt_flags": "Hardware decode (M138): VA-API needs BOTH --enable-features=VaapiVideoDecodeLinuxGL AND --use-angle=gl; with only the feature, ANGLE stays on Vulkan and decode silently falls back to software. After any Cobalt bump, re-confirm with the PIXEL check (a composited screenshot through tests/deck/lib/probes.py:video_corruption_verdict, never the decoder name or corruptedVideoFrames alone) and revert to software decode if it regresses. Do NOT add --ignore-gpu-blocklist or VaapiIgnoreDriverChecks: they change no decoder selection and only suppress real driver checks. See findings durable/hardware.md.",
+  "$comment_cobalt_flags": "Hardware decode (M138): VA-API needs BOTH --enable-features=VaapiVideoDecodeLinuxGL AND --use-angle=gl; with only the feature, ANGLE stays on Vulkan and decode silently falls back to software. After any Cobalt bump, re-confirm with the PIXEL check (a composited screenshot through tests/deck/lib/probes.py:video_corruption_verdict, never the decoder name or corruptedVideoFrames alone) and revert to software decode if it regresses. Do NOT add --ignore-gpu-blocklist or VaapiIgnoreDriverChecks: they change no decoder selection and only suppress real driver checks. See findings durable/hardware.md. MediaSourceChangeType: Cobalt 27.lts.30 hides SourceBuffer.changeType (switching codec mid-video) unless it is enabled.",
   "cobalt_flags": [
     "--ozone-platform=x11",
     "--force-device-scale-factor=1",
@@ -53,6 +53,7 @@
     "--content-shell-hide-toolbar",
     "--content-shell-host-window-size=1280x800",
     "--enable-features=VaapiVideoDecodeLinuxGL",
+    "--enable-blink-features=MediaSourceChangeType",
     "--use-angle=gl"
   ],
   "keymap": {

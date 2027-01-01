@@ -35,6 +35,9 @@ shift 2 2>/dev/null || shift $# # remaining args pass through to cert.py
 
 info "cert: ${suite} on out/${preset}/${COBALT_TARGET} (headless) ..."
 
+# Blink features come from the shipped config, so the suite sees the APIs the app has.
+blink_flags="$(python3 -c "import json; print(*[f for f in json.load(open('config/app.json'))['cobalt_flags'] if f.startswith('--enable-blink-features=')])")"
+
 # --autoplay-policy: the harness plays media with no user gesture. --no-sandbox is for this headless
 # harness only. `set -u`, NOT `set -e`: `-l` makes this a login shell, and under `set -e` the failing
 # last command of ~/.bash_logout replaces the exit status (even a deliberate `exit 3`).
@@ -46,7 +49,7 @@ in_container bash -lc "
   export DISPLAY=:99
   sleep 2
   out/${preset}/${COBALT_TARGET} --remote-debugging-port=${cdp_port} --no-first-run --no-sandbox \
-    --autoplay-policy=no-user-gesture-required --window-size=1280,720 \
+    --autoplay-policy=no-user-gesture-required --window-size=1280,720 ${blink_flags} \
     --data-path=/tmp/deckback-cert about:blank >/tmp/cobalt-cert.log 2>&1 &
   shell_pid=\$! ;
   python3 /work/scripts/cert.py --suite '${suite}' --port ${port} --cdp-port ${cdp_port} $* ;

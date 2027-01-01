@@ -470,9 +470,13 @@ Leanback's Settings screen. Every Tier 1/2 item that starts must trace back to a
       and the suspend without the helper (OLED, battery, 2026-12-31).
 - [ ] **SteamOS 3.9 re-check, the rest** (`durable/feature-landscape.md` §9.3): `just touch-probe`, the
       trackpad check, and a fresh `capture-deck-baseline.sh`.
-- [ ] **Engine bump within 27.lts** (`DEPS.pin` is 2026-07-10). `27.lts.30` (`bfcce9d9`, 2026-12-10) is
-      still M138 and carries V8 13.8.258.31 → .54 (memory-safety fixes), Skia and ANGLE m138 HEAD. Both
-      patches apply to it cleanly; not built. ANGLE changed, so the decode PIXEL gate must pass again.
+- [x] **Engine bump within 27.lts** to `27.lts.30` (`milestones/m138.md`), 2026-12-31.
+- [ ] **60 fps video shows 36 fps at a 72 Hz panel** (`milestones/m138.md`): on the OLED gamescope picked
+      72 Hz with the limit at 90. Try 60 and 90 Hz in the quick menu, then see whether we can ask for one.
+- [ ] **L2 tests that mislead:** `test_right_stick_scrolls_focus` releases the stick before the launcher
+      repeats (held for 1 s it works, OLED 2026-12-31); `test_error_page_renders_and_focuses_retry` cannot
+      pass with a working network; `test_controls_row_flips_the_trackpad_flag_in_the_page` assumes the
+      default setting; `test-deck.sh` reports PASS when every test was skipped.
 - [ ] **`--data-path` is dead on M138** (`milestones/m138.md`). The real profile is
       `config/content_shell`, and `deckback/profile` is a stale copy. Switching to `--user-data-dir`
       needs a migration first, or it signs users out. Until then
