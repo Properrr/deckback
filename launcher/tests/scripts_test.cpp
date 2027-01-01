@@ -102,10 +102,10 @@ void test_overlays_use_a_csp_safe_style_path() {
     assert(!has(b, "setAttribute(\"style\""));
     assert(has(b, ".setProperty("));
   }
-  // The OSD's descendant rules use adoptedStyleSheets, with a CSSOM fallback on the container.
-  {
-    const std::string b(ScriptLibrary::instance().body("osd"));
-    assert(!has(b, "<style>"));
+  // Descendant rules use adoptedStyleSheets, with a CSSOM fallback on the container.
+  for (const char* name : {"osd", "overlay"}) {
+    const std::string b(ScriptLibrary::instance().body(name));
+    assert(!has(b, "<style"));
     assert(has(b, "adoptedStyleSheets"));
     assert(has(b, ".setProperty("));
   }

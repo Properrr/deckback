@@ -190,10 +190,10 @@ youtube.com/tv's CSP `style-src` has **no `'unsafe-inline'`**, so the browser si
 inline `style` attribute (`setAttribute('style', …)` or HTML-parsed `style=""`) **and** a `<style>`
 element: a node styled that way is present in the DOM but unstyled (measured on-Deck: a fixed
 badge rendered as a 1279×0 in-flow strip with computed `z-index:auto`). The exempt paths are
-**CSSOM writes** (`el.style.setProperty`) and **`adoptedStyleSheets`**. The toast, the OSD and its
-Settings button use only those, and `scripts_test.cpp` asserts they never regress to the blocked
-forms. `config/scripts/overlay.js` (the onboarding controls card) still builds a `<style>` block and
-is latently affected the same way.
+**CSSOM writes** (`el.style.setProperty`) and **`adoptedStyleSheets`**. The toast, the OSD, its
+Settings button and the onboarding controls card (`overlay.js`, since v0.0.14) use only those, and
+`scripts_test.cpp` asserts they never regress to the blocked forms. A `DECKBACK_SCRIPTS_DIR` override on
+the test Deck hid the broken card for months: check that folder before trusting a page-script result.
 
 Leanback can detach a `documentElement` child with an in-page body swap that does **not** fire the
 navigator's `on_app_loaded` (SPA route changes keep the URL). Anything that holds input modal while

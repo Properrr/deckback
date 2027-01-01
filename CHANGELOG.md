@@ -8,6 +8,10 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Fixed
+- The button guide shown the first time Deckback starts is readable again. It appeared as plain text mixed
+  into the page.
+
 ## [0.0.13] - 2026-12-31
 
 ### Changed
