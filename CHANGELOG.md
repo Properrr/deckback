@@ -8,6 +8,8 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.0.13] - 2026-12-31
+
 ### Changed
 - **New look:** a new logo, app icon and Steam library artwork. If you already have Deckback in Steam, run
   the one-line installer again to get the new artwork there.
@@ -318,7 +320,8 @@ minor versions may include breaking changes.
 - Hardware VP9 decode via VA-API (clean on M138 / cobalt-27).
 - zypak-sandboxed Flatpak with a `.desktop` entry, icon, and AppStream metainfo.
 
-[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.12...HEAD
+[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.13...HEAD
+[0.0.13]: https://github.com/properrr/deckback/releases/tag/v0.0.13
 [0.0.12]: https://github.com/properrr/deckback/releases/tag/v0.0.12
 [0.0.11]: https://github.com/properrr/deckback/releases/tag/v0.0.11
 [0.0.10]: https://github.com/properrr/deckback/releases/tag/v0.0.10
