@@ -8,6 +8,8 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.0.14] - 2026-12-31
+
 ### Fixed
 - The button guide shown the first time Deckback starts is readable again. It appeared as plain text mixed
   into the page.
@@ -324,7 +326,8 @@ minor versions may include breaking changes.
 - Hardware VP9 decode via VA-API (clean on M138 / cobalt-27).
 - zypak-sandboxed Flatpak with a `.desktop` entry, icon, and AppStream metainfo.
 
-[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.13...HEAD
+[Unreleased]: https://github.com/properrr/deckback/compare/v0.0.14...HEAD
+[0.0.14]: https://github.com/properrr/deckback/releases/tag/v0.0.14
 [0.0.13]: https://github.com/properrr/deckback/releases/tag/v0.0.13
 [0.0.12]: https://github.com/properrr/deckback/releases/tag/v0.0.12
 [0.0.11]: https://github.com/properrr/deckback/releases/tag/v0.0.11
